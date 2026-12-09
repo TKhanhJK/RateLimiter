@@ -49,8 +49,8 @@ func TestDashboardHealthAndHit(t *testing.T) {
 	if resp.TokenBucket != 15 {
 		t.Errorf("token_bucket allowed = %d, want 15", resp.TokenBucket)
 	}
-	if resp.SlidingWindow != 10 {
-		t.Errorf("sliding_window allowed = %d, want 10", resp.SlidingWindow)
+	if resp.SlidingWindow != 5 {
+		t.Errorf("sliding_window allowed = %d, want 5", resp.SlidingWindow)
 	}
 	if len(ch) != 40 {
 		t.Errorf("SSE events published = %d, want 40", len(ch))

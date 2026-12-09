@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Go Rate Limiter — Dashboard</title>
+  <title>Go Rate Limiter — Real-World Scenarios</title>
   <style>
     :root {
       --bg: #000000;
@@ -14,7 +14,6 @@
       --border-strong: #333333;
       --text: #ffffff;
       --muted: #a1a1aa;
-      --dim: #71717a;
       --allow: #22c55e;
       --block: #ef4444;
     }
@@ -33,7 +32,6 @@
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
 
-    /* Header & Tabs */
     header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
     h1 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
     .meta-pill {
@@ -47,19 +45,19 @@
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
       border-bottom: 1px solid var(--border); padding-bottom: 12px;
     }
-    .tab-group { display: inline-flex; gap: 6px; }
+    .tab-group { display: inline-flex; flex-wrap: wrap; gap: 6px; }
     .tab-btn {
       padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer;
       background: transparent; color: var(--muted); border: 1px solid transparent;
-      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+      transition: background-color 140ms ease, color 140ms ease;
     }
     .tab-btn:hover { color: var(--text); background: var(--elevated); }
     .tab-btn.active { background: var(--text); color: var(--bg); font-weight: 600; }
 
-    /* Block 1: Compact Device & Action Bar */
+    /* Block 1: Compact Client & Scenario Actions */
     .control-bar { display: flex; flex-direction: column; gap: 14px; }
     .control-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-    .pill-group { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+    .pill-group { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 
     .dev-btn {
       display: inline-flex; align-items: center; gap: 8px;
@@ -83,21 +81,27 @@
     .btn {
       padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer;
       background: var(--elevated); color: var(--text); border: 1px solid var(--border-strong);
-      transition: background-color 140ms ease, opacity 140ms ease, transform 80ms ease;
+      transition: background-color 140ms ease, transform 80ms ease;
     }
     .btn:hover { background: var(--hover); }
     .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-white { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
     .btn-white:hover { background: #e4e4e7; }
     .btn-attack-on { background: #b91c1c; color: var(--text); border-color: #b91c1c; font-weight: 600; }
     .btn-attack-on:hover { background: #991b1b; }
 
     /* Block 2: Algorithm Visualizers */
-    .algo-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+    .scenario-tag {
+      display: inline-block; font-size: 12px; font-weight: 500; color: var(--muted);
+      background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+      padding: 2px 8px; margin-bottom: 6px;
+    }
+    .algo-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
     .algo-title { margin: 0; font-size: 1.05rem; font-weight: 600; }
-    .algo-desc { margin: 4px 0 0; font-size: 13px; color: var(--muted); max-width: 620px; }
+    .algo-desc { margin: 4px 0 0; font-size: 13px; color: var(--muted); max-width: 650px; }
 
-    .kpi-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+    .kpi-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
     @media (max-width: 600px) { .kpi-strip { grid-template-columns: 1fr; } }
     .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
     .kpi-label { font-size: 12px; color: var(--muted); }
@@ -105,7 +109,6 @@
     .c-allow { color: var(--allow); }
     .c-block { color: var(--block); }
 
-    /* Token Bucket Visual */
     .bucket-box {
       background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 18px;
       display: flex; flex-direction: column; gap: 14px;
@@ -115,19 +118,19 @@
     @media (max-width: 640px) { .token-grid { grid-template-columns: repeat(5, 1fr); } }
     .token-slot {
       height: 36px; border-radius: 6px; border: 1px solid var(--border-strong); background: transparent;
-      transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+      transition: background-color 140ms ease, border-color 140ms ease;
     }
     .token-slot.filled { background: var(--text); border-color: var(--text); }
+
     .formula-bar {
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
       padding: 10px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border);
       font-size: 13px; color: var(--muted);
     }
 
-    /* Sliding Window Visual */
     .window-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 600px) { .window-grid { grid-template-columns: 1fr; } }
-    .win-pane { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .win-pane { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
     .win-pane.current { border-color: var(--border-strong); }
     .win-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
     .win-count { font-size: 1.75rem; font-weight: 600; }
@@ -138,11 +141,14 @@
       transition: transform 140ms linear; will-change: transform;
     }
 
-    /* Compare Grid */
+    .boundary-banner {
+      padding: 10px 14px; border-radius: 8px; background: var(--elevated); border: 1px solid var(--border-strong);
+      font-size: 13px; color: var(--text);
+    }
+
     .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     @media (max-width: 768px) { .compare-grid { grid-template-columns: 1fr; } }
 
-    /* Block 3: Chart */
     .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
     .chart-title { margin: 0; font-size: 14px; font-weight: 600; }
     .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
@@ -156,28 +162,24 @@
 </head>
 <body>
   <div class="wrap">
-    <!-- Minimal Header -->
     <header>
-      <div>
-        <h1>Go Rate Limiter</h1>
-      </div>
+      <h1>Go Rate Limiter</h1>
       <div class="meta-pill mono">
         <span class="live-dot"></span>
         <span id="statusBadge">connecting...</span>
       </div>
     </header>
 
-    <!-- Algorithm Tabs -->
     <nav class="tabs" aria-label="Algorithm views">
       <div class="tab-group">
-        <button id="tab-tb" class="tab-btn active" onclick="setTab('tb')">Token Bucket</button>
-        <button id="tab-sw" class="tab-btn" onclick="setTab('sw')">Sliding Window Counter</button>
+        <button id="tab-tb" class="tab-btn active" onclick="setTab('tb')">Token Bucket · App Feed</button>
+        <button id="tab-sw" class="tab-btn" onclick="setTab('sw')">Sliding Window · Login/OTP</button>
         <button id="tab-cmp" class="tab-btn" onclick="setTab('cmp')">Compare</button>
       </div>
       <button class="btn" onclick="resetView()">Reset</button>
     </nav>
 
-    <!-- Block 1: Compact Client Device & Action Bar -->
+    <!-- Block 1: Client Device & Context-Aware Scenario Actions -->
     <section class="card control-bar">
       <div class="control-row">
         <div class="pill-group" role="group" aria-label="Select client device">
@@ -207,36 +209,57 @@
         </div>
       </div>
 
-      <div class="control-row">
+      <!-- Actions for Tab 1: Token Bucket (App Feed & Search) -->
+      <div id="actions-tb" class="control-row">
         <div class="pill-group">
-          <button class="btn btn-white" onclick="sendHit(1)">Send 1 request</button>
-          <button class="btn" onclick="sendHit(15)">Burst 15</button>
-          <button class="btn" onclick="sendHit(50)">Burst 50</button>
-          <button id="attackBtn" class="btn" onclick="toggleAttack()">Sustained attack</button>
+          <button class="btn btn-white" onclick="sendHit('token_bucket', 1)">Search (1 req)</button>
+          <button class="btn" onclick="sendHit('token_bucket', 15)">Open App (Burst 15)</button>
+          <button id="tbAttackBtn" class="btn" onclick="toggleAttack('token_bucket', 'tbAttackBtn', 'Spam F5')">Spam F5</button>
         </div>
-        <div class="status-note mono" id="activeContext">Mobile App · key: shared-api</div>
+        <div class="status-note mono" id="ctx-tb">Mobile App · key: shared-api</div>
+      </div>
+
+      <!-- Actions for Tab 2: Sliding Window (Login / OTP Guard) -->
+      <div id="actions-sw" class="control-row hidden">
+        <div class="pill-group">
+          <button class="btn btn-white" onclick="sendHit('sliding_window', 1)">Try Login (1)</button>
+          <button class="btn" onclick="sendHit('sliding_window', 10)">Brute-force Burst (10)</button>
+          <button id="boundaryBtn" class="btn" onclick="runBoundaryAttack()">Boundary Attack (5+5)</button>
+        </div>
+        <div class="status-note mono" id="ctx-sw">Mobile App · key: shared-api</div>
+      </div>
+
+      <!-- Actions for Tab 3: Compare -->
+      <div id="actions-cmp" class="control-row hidden">
+        <div class="pill-group">
+          <button class="btn btn-white" onclick="sendHit('both', 1)">Send 1 to both</button>
+          <button class="btn" onclick="sendHit('both', 20)">Burst 20 to both</button>
+          <button id="cmpAttackBtn" class="btn" onclick="toggleAttack('both', 'cmpAttackBtn', 'Sustained load')">Sustained load</button>
+        </div>
+        <div class="status-note mono" id="ctx-cmp">Mobile App · key: shared-api</div>
       </div>
     </section>
 
-    <!-- VIEW 1: TOKEN BUCKET -->
+    <!-- VIEW 1: TOKEN BUCKET (APP FEED & SEARCH) -->
     <div id="view-tb" class="wrap" style="margin:0;max-width:none;gap:16px">
       <section class="card">
         <div class="algo-head">
           <div>
-            <h2 class="algo-title">Token Bucket (Lazy Refill)</h2>
-            <p class="algo-desc">Starts full with 15 tokens and refills at 2 tokens/sec on demand. Short bursts up to 15 pass immediately; once empty, requests return 429 until new tokens accumulate.</p>
+            <span class="scenario-tag">Real-world use case: App Feed &amp; Search Autocomplete</span>
+            <h2 class="algo-title">Token Bucket — 10 req / 5s · Burst 15</h2>
+            <p class="algo-desc">When a user opens the app, loading feed + profile + images fires 15 requests immediately. Token Bucket absorbs that burst smoothly using full tokens, then refills steadily at 2 tokens/sec and throttles F5 spam.</p>
           </div>
           <div class="meta-pill mono" id="tb-last-status">Ready</div>
         </div>
 
         <div class="bucket-box">
           <div class="bucket-top">
-            <span>Token capacity (each white block = 1 token)</span>
+            <span>Bucket tokens (each white block = 1 available request)</span>
             <span class="mono" style="color:var(--text)"><strong id="tb-rem-inline">15</strong> / 15 tokens</span>
           </div>
           <div id="tb-grid" class="token-grid" aria-label="15 token slots"></div>
           <div class="formula-bar mono">
-            <span>tokens = min(burst, tokens + elapsed × 2.0)</span>
+            <span>tokens = min(15, tokens + elapsed × 2.0)</span>
             <span id="tb-retry">retryAfter: 0ms</span>
           </div>
         </div>
@@ -250,7 +273,7 @@
 
       <section class="card">
         <div class="chart-head">
-          <h3 class="chart-title">Token Bucket — Requests / sec</h3>
+          <h3 class="chart-title">App Feed &amp; Search — Requests / sec</h3>
           <div class="legend">
             <span class="legend-item"><span class="swatch" style="background:var(--allow)"></span>Allowed</span>
             <span class="legend-item"><span class="swatch" style="background:var(--block)"></span>Blocked</span>
@@ -260,47 +283,50 @@
       </section>
     </div>
 
-    <!-- VIEW 2: SLIDING WINDOW COUNTER -->
+    <!-- VIEW 2: SLIDING WINDOW COUNTER (LOGIN / OTP GUARD) -->
     <div id="view-sw" class="wrap hidden" style="margin:0;max-width:none;gap:16px">
       <section class="card">
         <div class="algo-head">
           <div>
-            <h2 class="algo-title">Sliding Window Counter</h2>
-            <p class="algo-desc">Combines the previous 5s window (weighted by remaining overlap) with the current 5s window. Caps strictly at 10 requests per rolling 5s, preventing the 2× boundary burst of Fixed Window.</p>
+            <span class="scenario-tag">Real-world use case: Login &amp; OTP Verification Guard</span>
+            <h2 class="algo-title">Sliding Window Counter — 5 attempts / 10s</h2>
+            <p class="algo-desc">Strict security quota: prevents brute-force attackers from exploiting window edges (e.g. 5 tries at 9.0s + 5 tries at 10.5s = 10 tries in 1.5s). Click <strong>Boundary Attack (5+5)</strong> to watch it block the second wave.</p>
           </div>
           <div class="meta-pill mono" id="sw-last-status">Ready</div>
         </div>
 
+        <div id="boundaryBanner" class="boundary-banner mono hidden" style="margin-bottom:14px"></div>
+
         <div class="bucket-box">
           <div class="window-grid">
             <div class="win-pane">
-              <div class="win-label"><span>Previous 5s window</span><span class="mono" id="sw-weight-label">weight 1.00</span></div>
+              <div class="win-label"><span>Previous 10s window</span><span class="mono" id="sw-weight-label">weight 1.00</span></div>
               <div class="win-count mono" id="sw-prev">0</div>
               <div class="bar-track"><div id="sw-weight-bar" class="bar-fill"></div></div>
             </div>
             <div class="win-pane current">
-              <div class="win-label"><span>Current 5s window</span><span class="mono" id="sw-elapsed-label">0.0s / 5.0s</span></div>
+              <div class="win-label"><span>Current 10s window</span><span class="mono" id="sw-elapsed-label">0.0s / 10.0s</span></div>
               <div class="win-count mono" id="sw-curr">0</div>
               <div class="bar-track"><div id="sw-elapsed-bar" class="bar-fill"></div></div>
             </div>
           </div>
 
           <div class="formula-bar mono">
-            <span id="sw-formula">estimate = 0 × 1.00 + 0 = 0.0 / 10</span>
+            <span id="sw-formula">estimate = 0 × 1.00 + 0 = 0.0 / 5</span>
             <span id="sw-retry">retryAfter: 0ms</span>
           </div>
         </div>
 
         <div class="kpi-strip mono">
-          <div class="kpi"><div class="kpi-label">Allowed (200)</div><div class="kpi-val c-allow" id="sw-allow">0</div></div>
+          <div class="kpi"><div class="kpi-label">Allowed logins (200)</div><div class="kpi-val c-allow" id="sw-allow">0</div></div>
           <div class="kpi"><div class="kpi-label">Blocked (429)</div><div class="kpi-val c-block" id="sw-block">0</div></div>
-          <div class="kpi"><div class="kpi-label">Remaining quota</div><div class="kpi-val" id="sw-rem">10</div></div>
+          <div class="kpi"><div class="kpi-label">Remaining tries</div><div class="kpi-val" id="sw-rem">5</div></div>
         </div>
       </section>
 
       <section class="card">
         <div class="chart-head">
-          <h3 class="chart-title">Sliding Window Counter — Requests / sec</h3>
+          <h3 class="chart-title">Login / OTP Guard — Attempts / sec</h3>
           <div class="legend">
             <span class="legend-item"><span class="swatch" style="background:var(--allow)"></span>Allowed</span>
             <span class="legend-item"><span class="swatch" style="background:var(--block)"></span>Blocked</span>
@@ -310,12 +336,13 @@
       </section>
     </div>
 
-    <!-- VIEW 3: SIDE-BY-SIDE COMPARE -->
+    <!-- VIEW 3: COMPARE -->
     <div id="view-cmp" class="compare-grid hidden">
       <section class="card" style="display:flex;flex-direction:column;gap:16px">
         <div>
-          <h2 class="algo-title">Token Bucket</h2>
-          <p class="algo-desc">10 req / 5s · Burst 15 (absorbs short spikes)</p>
+          <span class="scenario-tag">App Feed &amp; Search</span>
+          <h2 class="algo-title">Token Bucket (10/5s · Burst 15)</h2>
+          <p class="algo-desc">Allows instant burst up to 15, ideal for normal UX spikes.</p>
         </div>
         <div class="kpi-strip mono" style="margin-top:0">
           <div class="kpi"><div class="kpi-label">Allowed</div><div class="kpi-val c-allow" id="cmp-tb-allow">0</div></div>
@@ -327,13 +354,14 @@
 
       <section class="card" style="display:flex;flex-direction:column;gap:16px">
         <div>
-          <h2 class="algo-title">Sliding Window Counter</h2>
-          <p class="algo-desc">10 req / 5s · Smooth weighted cap (blocks bursts)</p>
+          <span class="scenario-tag">Login &amp; OTP Guard</span>
+          <h2 class="algo-title">Sliding Window (5 / 10s)</h2>
+          <p class="algo-desc">Strict rolling window cap, blocks brute-force &amp; edge bursts.</p>
         </div>
         <div class="kpi-strip mono" style="margin-top:0">
           <div class="kpi"><div class="kpi-label">Allowed</div><div class="kpi-val c-allow" id="cmp-sw-allow">0</div></div>
           <div class="kpi"><div class="kpi-label">Blocked</div><div class="kpi-val c-block" id="cmp-sw-block">0</div></div>
-          <div class="kpi"><div class="kpi-label">Left</div><div class="kpi-val" id="cmp-sw-rem">10</div></div>
+          <div class="kpi"><div class="kpi-label">Left</div><div class="kpi-val" id="cmp-sw-rem">5</div></div>
         </div>
         <canvas id="cmpSwChart" class="bars"></canvas>
       </section>
@@ -342,14 +370,15 @@
 
   <script>
     const TB_BURST = 15;
-    const SW_LIMIT = 10;
-    const SW_WINDOW_MS = 5000;
+    const SW_LIMIT = 5;
+    const SW_WINDOW_MS = 10000;
     const MAX_BARS = 18;
 
     let activeTab = 'tb';
     let activeDevice = 'phone';
     let keyMode = 'shared';
-    let attackTimer = null;
+    let attackState = null; // { timer, btnId, idleLabel }
+    let boundaryTimers = [];
 
     const deviceLabels = { phone: 'Mobile App', laptop: 'Web Browser', bot: 'Bot Scraper' };
     const totals = { tbAllow: 0, tbBlock: 0, swAllow: 0, swBlock: 0 };
@@ -358,7 +387,6 @@
     let lastTbRem = TB_BURST;
     let lastTbUpdateMs = Date.now();
 
-    // Build 15 token blocks
     const tbGrid = document.getElementById('tb-grid');
     for (let i = 0; i < TB_BURST; i++) {
       const slot = document.createElement('div');
@@ -377,11 +405,33 @@
       document.getElementById('cmp-tb-rem').textContent = n;
     }
 
+    function stopAttack() {
+      if (!attackState) return;
+      clearInterval(attackState.timer);
+      const btn = document.getElementById(attackState.btnId);
+      if (btn) {
+        btn.textContent = attackState.idleLabel;
+        btn.className = 'btn';
+      }
+      attackState = null;
+    }
+
+    function cancelBoundaryAttack() {
+      boundaryTimers.forEach(t => clearTimeout(t));
+      boundaryTimers = [];
+      const btn = document.getElementById('boundaryBtn');
+      if (btn) btn.disabled = false;
+      const banner = document.getElementById('boundaryBanner');
+      if (banner) banner.classList.add('hidden');
+    }
+
     function setTab(tab) {
+      stopAttack();
       activeTab = tab;
       ['tb', 'sw', 'cmp'].forEach(id => {
         document.getElementById(`tab-${id}`).classList.toggle('active', id === tab);
         document.getElementById(`view-${id}`).classList.toggle('hidden', id !== tab);
+        document.getElementById(`actions-${id}`).classList.toggle('hidden', id !== tab);
       });
       redrawCharts();
     }
@@ -391,41 +441,69 @@
       ['phone', 'laptop', 'bot'].forEach(d => {
         document.getElementById(`dev-${d}`).classList.toggle('active', d === dev);
       });
-      updateContextLabel();
+      updateContextLabels();
     }
 
     function setKeyMode(mode) {
       keyMode = mode;
       document.getElementById('modeShared').classList.toggle('active', mode === 'shared');
       document.getElementById('modeDevice').classList.toggle('active', mode === 'device');
-      updateContextLabel();
+      updateContextLabels();
     }
 
     function currentKey() {
       return keyMode === 'shared' ? 'shared-api' : `device:${activeDevice}`;
     }
 
-    function updateContextLabel() {
-      document.getElementById('activeContext').textContent = `${deviceLabels[activeDevice]} · key: ${currentKey()}`;
+    function updateContextLabels() {
+      const txt = `${deviceLabels[activeDevice]} · key: ${currentKey()}`;
+      ['ctx-tb', 'ctx-sw', 'ctx-cmp'].forEach(id => {
+        document.getElementById(id).textContent = txt;
+      });
     }
 
-    async function sendHit(count) {
-      const limiterParam = activeTab === 'tb' ? 'token_bucket' : activeTab === 'sw' ? 'sliding_window' : 'both';
-      await fetch(`/api/hit?limiter=${limiterParam}&device=${encodeURIComponent(activeDevice)}&key=${encodeURIComponent(currentKey())}&count=${count}`, { method: 'POST' });
+    async function sendHit(limiter, count) {
+      await fetch(`/api/hit?limiter=${limiter}&device=${encodeURIComponent(activeDevice)}&key=${encodeURIComponent(currentKey())}&count=${count}`, { method: 'POST' });
     }
 
-    function toggleAttack() {
-      const btn = document.getElementById('attackBtn');
-      if (attackTimer) {
-        clearInterval(attackTimer);
-        attackTimer = null;
-        btn.textContent = 'Sustained attack';
-        btn.className = 'btn';
-      } else {
-        attackTimer = setInterval(() => sendHit(3), 250);
-        btn.textContent = 'Stop attack';
-        btn.className = 'btn btn-attack-on';
+    function toggleAttack(limiter, btnId, idleLabel) {
+      if (attackState && attackState.btnId === btnId) {
+        stopAttack();
+        return;
       }
+      stopAttack();
+      const btn = document.getElementById(btnId);
+      btn.textContent = 'Stop';
+      btn.className = 'btn btn-attack-on';
+      const timer = setInterval(() => sendHit(limiter, 3), 250);
+      attackState = { timer, btnId, idleLabel };
+    }
+
+    function runBoundaryAttack() {
+      cancelBoundaryAttack();
+      const btn = document.getElementById('boundaryBtn');
+      const banner = document.getElementById('boundaryBanner');
+      btn.disabled = true;
+      banner.classList.remove('hidden');
+
+      const nowMs = Date.now();
+      const elapsed = nowMs % SW_WINDOW_MS;
+      // Aim wave 1 for 9.0s (1s before window boundary)
+      let waitWave1 = (SW_WINDOW_MS - 1000) - elapsed;
+      if (waitWave1 < 200) waitWave1 += SW_WINDOW_MS;
+
+      banner.textContent = `Boundary Attack armed: waiting ${(waitWave1 / 1000).toFixed(1)}s for window edge (t = 9.0s) to send Wave 1 (5 logins)...`;
+
+      boundaryTimers.push(setTimeout(async () => {
+        banner.textContent = 'Wave 1 sent at t = 9.0s (5 logins). Waiting 1.5s to cross into new window (t = 10.5s)...';
+        await sendHit('sliding_window', 5);
+
+        boundaryTimers.push(setTimeout(async () => {
+          banner.textContent = 'Wave 2 sent at t = 10.5s (5 more logins) — Sliding Window carries ~95% weight from previous window and BLOCKS the 2x burst!';
+          await sendHit('sliding_window', 5);
+          btn.disabled = false;
+        }, 1500));
+      }, waitWave1));
     }
 
     function recordBucket(limiter, sec, allowed) {
@@ -489,7 +567,6 @@
       document.getElementById('cmp-tb-block').textContent = totals.tbBlock;
       document.getElementById('cmp-sw-allow').textContent = totals.swAllow;
       document.getElementById('cmp-sw-block').textContent = totals.swBlock;
-
       redrawCharts();
     }
 
@@ -553,13 +630,11 @@
     function tickVisuals() {
       const nowMs = Date.now();
 
-      // Smooth idle refill preview for Token Bucket blocks (2 tokens/sec)
       if (lastTbRem < TB_BURST) {
         const refilled = Math.min(TB_BURST, lastTbRem + ((nowMs - lastTbUpdateMs) / 1000) * 2);
         renderTokenGrid(refilled);
       }
 
-      // Live 5s sliding window progress + weighted estimate formula
       syncSwWindow(nowMs);
       const elapsedMs = nowMs - swTracker.win * SW_WINDOW_MS;
       const frac = Math.max(0, Math.min(1, elapsedMs / SW_WINDOW_MS));
@@ -569,7 +644,7 @@
       document.getElementById('sw-prev').textContent = swTracker.prev;
       document.getElementById('sw-curr').textContent = swTracker.curr;
       document.getElementById('sw-weight-label').textContent = `weight ${weight.toFixed(2)}`;
-      document.getElementById('sw-elapsed-label').textContent = `${(elapsedMs / 1000).toFixed(1)}s / 5.0s`;
+      document.getElementById('sw-elapsed-label').textContent = `${(elapsedMs / 1000).toFixed(1)}s / 10.0s`;
       document.getElementById('sw-weight-bar').style.transform = `scaleX(${weight})`;
       document.getElementById('sw-elapsed-bar').style.transform = `scaleX(${frac})`;
       document.getElementById('sw-formula').textContent =
@@ -579,7 +654,8 @@
     }
 
     function resetView() {
-      if (attackTimer) toggleAttack();
+      stopAttack();
+      cancelBoundaryAttack();
       totals.tbAllow = totals.tbBlock = totals.swAllow = totals.swBlock = 0;
       buckets.token_bucket = [];
       buckets.sliding_window = [];

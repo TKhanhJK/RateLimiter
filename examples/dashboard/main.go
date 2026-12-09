@@ -212,8 +212,11 @@ func (a *app) handleEvents(w http.ResponseWriter, r *http.Request) {
 }
 
 func newApp(redisAddr, instance string) (*app, func(), error) {
+	// Real-world scenarios:
+	// - Token Bucket: App Feed & Search (10 req / 5s, burst 15) — absorbs initial page load burst.
+	// - Sliding Window Counter: Login / OTP Guard (5 attempts / 10s) — blocks boundary brute-force.
 	tbRate := ratelimit.Rate{Limit: 10, Window: 5 * time.Second, Burst: 15}
-	swRate := ratelimit.Rate{Limit: 10, Window: 5 * time.Second}
+	swRate := ratelimit.Rate{Limit: 5, Window: 10 * time.Second}
 
 	if redisAddr != "" {
 		client := goredis.NewClient(&goredis.Options{Addr: redisAddr})

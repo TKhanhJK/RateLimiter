@@ -31,24 +31,54 @@
 - **Dynamic configuration UI / control plane** — limits are configured in code.
 - **Dynamic cost-based limiting** beyond static `AllowN(ctx, key, n)`.
 
-## 4. Public API (Sketch — Finalized in Phase 2)
+## 4. Public API
 
 ```go
+// Rate defines Limit requests per Window, with optional Burst capacity.
+// When Burst is 0, algorithms that support burst default to Limit.
+type Rate struct {
+    Limit  int
+    Window time.Duration
+    Burst  int
+}
+
+// Helper constructors: PerSecond(n), PerMinute(n), PerHour(n).
+
+// Result describes the outcome of a rate limit check.
 type Result struct {
     Allowed    bool
     Remaining  int
     Limit      int
-    RetryAfter time.Duration
-    ResetAfter time.Duration
+    RetryAfter time.Duration // 0 when Allowed is true
+    ResetAfter time.Duration // time until full reset
 }
 
+// Limiter checks whether requests for a key are within the configured limit.
+// Being rate-limited returns Result{Allowed: false}, nil.
+// Backend or input failures return a non-nil error.
 type Limiter interface {
     Allow(ctx context.Context, key string) (Result, error)
     AllowN(ctx context.Context, key string, n int) (Result, error)
 }
+
+// Clock provides the current time for deterministic testing.
+type Clock interface {
+    Now() time.Time
+}
 ```
 
-Configuration will use functional options (`WithClock`, `WithKeyTTL`, etc.).
+### Functional Options
+All constructors accept `...Option` applied via `ApplyOptions(opts...)`:
+- `WithClock(c Clock)` — inject a custom clock (defaults to system clock).
+- `WithKeyTTL(ttl time.Duration)` — expiration duration for idle keys.
+- `WithCleanupInterval(d time.Duration)` — background sweep interval for in-memory stores.
+- `WithShards(n int)` — shard count for in-memory stores.
+- `WithKeyPrefix(prefix string)` — namespace prefix for Redis keys (`rl:{prefix}:{key}`).
+
+### Sentinel Errors
+- `ErrInvalidRate` — non-positive `Limit`/`Window` or negative `Burst`.
+- `ErrInvalidN` — `AllowN` called with `n <= 0`.
+- `ErrClosed` — operation attempted on a closed limiter.
 
 ## 5. Architecture & Storage Strategy
 

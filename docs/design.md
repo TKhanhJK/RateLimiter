@@ -102,6 +102,11 @@ All constructors accept `...Option` applied via `ApplyOptions(opts...)`:
   - Per-key state: `windowStart time.Time`, `count int`.
   - Window aligned via `now.Truncate(rate.Window)`. Resets `count = 0` when entering a new window.
   - Allows if `count + n <= limit`; otherwise rejects with `retryAfter = resetAfter`.
+- **Sliding Window Counter**:
+  - Per-key state: `windowStart time.Time`, `currCount int`, `prevCount int`.
+  - On window advance: if 1 window elapsed, `prevCount = currCount, currCount = 0`; if 2+ windows elapsed, both reset to `0`.
+  - Weighted estimate: `estimate = prevCount * (1 - elapsed/window) + currCount`.
+  - Allows if `estimate + n <= limit + eps`; otherwise computes exact `retryAfter` based on `prevCount` decay (within current window or into next window if `currCount + n > limit`).
 
 ## 6. HTTP Middleware (Sketch — Finalized in Phase 6)
 

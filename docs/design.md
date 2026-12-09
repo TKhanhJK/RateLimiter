@@ -85,7 +85,23 @@ All constructors accept `...Option` applied via `ApplyOptions(opts...)`:
 - **Pair-specific implementations**: Each `(algorithm × backend)` pair (`memory.TokenBucket`, `memory.SlidingWindowCounter`, `redis.TokenBucket`, `redis.SlidingWindowCounter`) is its own concrete type implementing `Limiter`.
 - **Shared contract tests**: A single contract test suite verifies behavioral invariants across every `Limiter` implementation.
 - **Redis key format**: `rl:{prefix}:{key}` with TTL attached atomically inside Lua.
-- **In-memory sharding**: Partition keys across N shards (power of 2, e.g. 32 or 64), each guarded by its own `sync.Mutex`, to minimize lock contention under high parallelism.
+
+### In-Memory Concurrency & Lifecycle (`memory/`)
+- **Sharded map**: Keys are hashed with zero-allocation FNV-1a 32-bit across `N` shards (default `32`, configurable via `WithShards`). Each shard owns a `map[string]*entry[T]` guarded by its own `sync.Mutex`, minimizing contention across distinct keys.
+- **Expiration & cleanup**: Every entry tracks `expiresAt = now + keyTTL`. Expired entries are reset lazily on access and evicted periodically by a single background goroutine ticking every `CleanupInterval` (default `1m`).
+- **Shutdown (`Close()`)**: Calling `Close()` marks the store closed (via `atomic.Bool`), closes `stopCh` once (`sync.Once`), and blocks on `<-doneCh` until the cleanup goroutine has exited—guaranteeing zero goroutine leaks. Subsequent calls to `Allow`/`AllowN` return `ErrClosed`.
+
+### Algorithms
+- **Token Bucket (lazy refill)**:
+  - Per-key state: `tokens float64`, `lastRefill time.Time`.
+  - On access: `tokens = min(burst, tokens + elapsed * ratePerSec)` (only when `elapsed > 0`).
+  - Uses a small floating-point epsilon (`1e-9`) at the comparison boundary so non-terminating refill rates (e.g. `3 req/s` or `10 req/3s`) do not spuriously reject at exact multiples.
+  - If `tokens + eps >= n`: allow, `tokens = max(0, tokens - n)`.
+  - Otherwise: reject, `retryAfter = ceil((n - tokens) / ratePerSec)` (0 if `n > burst`).
+- **Fixed Window (baseline)**:
+  - Per-key state: `windowStart time.Time`, `count int`.
+  - Window aligned via `now.Truncate(rate.Window)`. Resets `count = 0` when entering a new window.
+  - Allows if `count + n <= limit`; otherwise rejects with `retryAfter = resetAfter`.
 
 ## 6. HTTP Middleware (Sketch — Finalized in Phase 6)
 

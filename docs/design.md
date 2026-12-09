@@ -1,0 +1,85 @@
+# Rate Limiter Design Document
+
+## 1. Overview
+
+`ratelimit` is a lightweight, idiomatic Go (1.22+) rate limiting library supporting two production algorithms (**Token Bucket** and **Sliding Window Counter**), two storage backends (**sharded in-memory** and **distributed Redis**), and a standard `net/http` middleware.
+
+## 2. Requirements
+
+### Functional Requirements
+- Expose a unified `Limiter` interface supporting `Allow(ctx, key)` and `AllowN(ctx, key, n)`.
+- Return a structured `Result` containing `Allowed`, `Remaining`, `Limit`, `RetryAfter`, and `ResetAfter`.
+- Treat rate-limited requests as normal outcomes (`Allowed: false, err: nil`); return a non-nil `error` only on backend/infrastructure failures.
+- Support two primary algorithms:
+  - **Token Bucket** (lazy refill on access; no background refill goroutine).
+  - **Sliding Window Counter** (weighted estimate of previous and current windows).
+  - *(Baseline only)* **Fixed Window** for comparative tests and benchmarks.
+- Support two backends:
+  - **In-memory**: sharded map with per-shard `sync.Mutex`, TTL expiration cleanup, and explicit `Close()` to stop background cleanup goroutines without leaks.
+  - **Redis**: `go-redis/v9` with embedded Lua scripts for single-round-trip atomicity and Redis `TIME` to avoid clock skew across app instances.
+- Provide `net/http` middleware with configurable `KeyFunc`, trusted proxy handling for `X-Forwarded-For`, standard `429 Too Many Requests` + rate limit headers, skip paths, and configurable fail-open/fail-closed behavior.
+
+### Non-Functional Requirements
+- **Concurrency safety**: Safe for thousands of concurrent goroutines on the same key (`go test -race ./...` clean).
+- **No resource leaks**: Bounded memory via key TTL cleanup; deterministic goroutine shutdown via `Close()`.
+- **Testability**: Injected `Clock` interface so unit tests are deterministic and never rely on `time.Sleep`.
+- **Performance**: Sub-microsecond in-memory checks; single Redis round-trip per check.
+
+## 3. Non-Goals (Out of Scope)
+
+- **GCRA** (Generic Cell Rate Algorithm) — may be considered later, not part of initial scope.
+- **Dynamic configuration UI / control plane** — limits are configured in code.
+- **Dynamic cost-based limiting** beyond static `AllowN(ctx, key, n)`.
+
+## 4. Public API (Sketch — Finalized in Phase 2)
+
+```go
+type Result struct {
+    Allowed    bool
+    Remaining  int
+    Limit      int
+    RetryAfter time.Duration
+    ResetAfter time.Duration
+}
+
+type Limiter interface {
+    Allow(ctx context.Context, key string) (Result, error)
+    AllowN(ctx context.Context, key string, n int) (Result, error)
+}
+```
+
+Configuration will use functional options (`WithClock`, `WithKeyTTL`, etc.).
+
+## 5. Architecture & Storage Strategy
+
+- **Pair-specific implementations**: Each `(algorithm × backend)` pair (`memory.TokenBucket`, `memory.SlidingWindowCounter`, `redis.TokenBucket`, `redis.SlidingWindowCounter`) is its own concrete type implementing `Limiter`.
+- **Shared contract tests**: A single contract test suite verifies behavioral invariants across every `Limiter` implementation.
+- **Redis key format**: `rl:{prefix}:{key}` with TTL attached atomically inside Lua.
+- **In-memory sharding**: Partition keys across N shards (power of 2, e.g. 32 or 64), each guarded by its own `sync.Mutex`, to minimize lock contention under high parallelism.
+
+## 6. HTTP Middleware (Sketch — Finalized in Phase 6)
+
+- **Key extraction**: Custom `KeyFunc`; defaults to `r.RemoteAddr`. `X-Forwarded-For` is only trusted when explicit trusted proxy CIDRs/IPs are configured.
+- **Headers**: `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, and `Retry-After` on `429 Too Many Requests`.
+- **Failure policy**: Fail-open by default (prioritize availability); configurable to fail-closed.
+- **Skip paths**: Allow bypassing endpoints such as `/healthz`.
+
+## 7. Testing & Benchmarking Plan
+
+| Category | Scope | Tooling |
+| --- | --- | --- |
+| Unit tests | Edge cases with deterministic fake clock | `go test -race` |
+| Contract tests | Shared suite across all `Limiter` implementations | `go test -race` |
+| Concurrency tests | 1,000 goroutines competing on one key | `go test -race` |
+| Redis integration | Multi-client atomic checks | `miniredis` + real Redis (Docker/testcontainers) |
+| Benchmarks | 1 / 1,000 / 100,000 keys at multiple parallelism levels | `go test -bench -benchmem` |
+
+## 8. Architecture Decision Records (ADRs)
+
+*(Detailed context, decision, and trade-offs will be filled in as each component is implemented and finalized in Phase 9.)*
+
+- **ADR-001**: Why Token Bucket and Sliding Window Counter (and not Sliding Window Log).
+- **ADR-002**: Why `(algorithm × backend)` implementations instead of an abstract `Store` interface.
+- **ADR-003**: Why Redis Lua scripts instead of `WATCH`/`MULTI` transactions.
+- **ADR-004**: Why Redis `TIME` instead of application server clocks.
+- **ADR-005**: Why fail-open by default in HTTP middleware.

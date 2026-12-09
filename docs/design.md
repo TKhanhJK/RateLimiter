@@ -127,10 +127,27 @@ All constructors accept `...Option` applied via `ApplyOptions(opts...)`:
 
 ## 8. Architecture Decision Records (ADRs)
 
-*(Detailed context, decision, and trade-offs will be filled in as each component is implemented and finalized in Phase 9.)*
+### ADR-001: Why Token Bucket and Sliding Window Counter (and not Sliding Window Log)
+- **Context**: Production APIs typically need either controlled burst tolerance (Token Bucket) or smooth window enforcement without Fixed Window's 2× boundary spike (Sliding Window Counter). Sliding Window Log stores an exact timestamp per request in a sorted set or slice.
+- **Decision**: Implement **Token Bucket** (lazy refill) and **Sliding Window Counter** (weighted prev/curr estimate), keeping **Fixed Window** only as a comparative baseline. Exclude Sliding Window Log.
+- **Trade-offs**: Both chosen algorithms use **O(1) memory per key** (two or three numbers) and O(1) time per check, scaling cleanly to 100k+ keys and Redis hashes. Sliding Window Counter trades tiny approximation error (assuming uniform traffic in the previous window) for constant memory instead of O(N) per-request logs.
 
-- **ADR-001**: Why Token Bucket and Sliding Window Counter (and not Sliding Window Log).
-- **ADR-002**: Why `(algorithm × backend)` implementations instead of an abstract `Store` interface.
-- **ADR-003**: Why Redis Lua scripts instead of `WATCH`/`MULTI` transactions.
-- **ADR-004**: Why Redis `TIME` instead of application server clocks.
-- **ADR-005**: Why fail-open by default in HTTP middleware.
+### ADR-002: Why `(algorithm × backend)` implementations instead of an abstract `Store`
+- **Context**: A generic `Store` interface (`Get`/`Set`) shared by algorithm structs breaks atomicity in Redis because separate `GET` and `SET` round-trips introduce race conditions and extra network latency.
+- **Decision**: Implement each `(algorithm × backend)` pair directly (`memory.TokenBucket`, `memory.SlidingWindowCounter`, `redis.TokenBucket`, `redis.SlidingWindowCounter`) behind the unified `ratelimit.Limiter` interface, verified by a shared contract test suite (`internal/contracttest`).
+- **Trade-offs**: Slight duplication of algorithm math between Go and Lua, in exchange for single-round-trip atomicity in Redis, zero-allocation hot paths in memory, and no leaky storage abstractions.
+
+### ADR-003: Why Redis Lua scripts instead of `WATCH`/`MULTI`
+- **Context**: Distributed rate limiting in Redis must atomically read state, compute the new allowance, update state, and set TTL. `WATCH`/`MULTI` optimistic locking retries on conflict and requires multiple round-trips (`WATCH` + `GET` + `MULTI`/`EXEC`).
+- **Decision**: Embed Lua scripts via `//go:embed` and execute them with `go-redis` `NewScript` (`EVALSHA` with automatic `EVAL` fallback).
+- **Trade-offs**: Lua scripts execute atomically on Redis's single-threaded command loop in **1 network round-trip** with zero retry storms under hot-key contention. Trade-off is maintaining small Lua scripts alongside Go code, mitigated by running the exact same contract tests against both backends.
+
+### ADR-004: Why Redis `TIME` instead of application server clocks
+- **Context**: In multi-instance deployments (e.g., 3 app servers behind nginx), NTP clock drift between application nodes can cause negative elapsed times, inconsistent window boundaries, or premature refills if app timestamps are passed into Redis.
+- **Decision**: Call `redis.call('TIME')` inside every Lua script so Redis serves as the single authoritative clock for all nodes.
+- **Trade-offs**: Eliminates cross-node clock skew completely. Requires `redis.replicate_commands()` compatibility for older Redis versions (handled automatically in our scripts) and makes time-based unit tests advance `miniredis`'s server clock rather than injecting a Go `Clock`.
+
+### ADR-005: Why fail-open by default in HTTP middleware
+- **Context**: When a distributed backend (Redis) experiences a transient network blip or outage, the middleware must decide whether to let traffic through (fail-open) or reject every request with `503` (fail-closed).
+- **Decision**: Default to **fail-open** (`WithFailOpen()`), while offering an explicit opt-in **fail-closed** mode (`WithFailClosed()`) for security-critical endpoints (e.g., login or payment APIs).
+- **Trade-offs**: Prioritizes API availability so a Redis hiccup does not take down the entire application; callers protecting sensitive endpoints can flip to fail-closed with a single option.

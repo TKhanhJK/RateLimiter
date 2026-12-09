@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rate Limiter Live Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --allow: #22c55e;
+      --block: #ef4444;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .badge {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      color: var(--accent);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    button.burst { background: #d97706; }
+    button.attack { background: #dc2626; }
+    button.attack.active { background: #16a34a; }
+    button.reset { background: #475569; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .card h2 { margin: 0 0 6px; font-size: 1.15rem; }
+    .card p { margin: 0 0 14px; color: var(--muted); font-size: 0.85rem; }
+    .stats {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+    .stat-allow { color: var(--allow); font-weight: 700; }
+    .stat-block { color: var(--block); font-weight: 700; }
+    canvas { width: 100% !important; height: 260px !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Go Rate Limiter — Token Bucket vs Sliding Window Counter</h1>
+    </div>
+    <div class="badge" id="statusBadge">Connecting...</div>
+  </header>
+
+  <div class="controls">
+    <button onclick="sendHits(1)">Send 1</button>
+    <button class="burst" onclick="sendHits(50)">Burst 50</button>
+    <button class="attack" id="attackBtn" onclick="toggleAttack()">Sustained attack</button>
+    <button class="reset" onclick="resetCharts()">Reset charts</button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Token Bucket</h2>
+      <p>Rate: 10 req / 5s · Burst capacity: 15 (lazy refill)</p>
+      <div class="stats">
+        <span>Allowed: <span class="stat-allow" id="tb-allow">0</span></span>
+        <span>Blocked (429): <span class="stat-block" id="tb-block">0</span></span>
+        <span>Remaining: <span id="tb-rem">-</span></span>
+      </div>
+      <canvas id="tbChart"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>Sliding Window Counter</h2>
+      <p>Rate: 10 req / 5s · Weighted prev/curr window estimate</p>
+      <div class="stats">
+        <span>Allowed: <span class="stat-allow" id="sw-allow">0</span></span>
+        <span>Blocked (429): <span class="stat-block" id="sw-block">0</span></span>
+        <span>Remaining: <span id="sw-rem">-</span></span>
+      </div>
+      <canvas id="swChart"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const MAX_BUCKETS = 30;
+
+    function createChart(canvasId) {
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      return new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: [],
+          datasets: [
+            { label: "Allowed", data: [], backgroundColor: "#22c55e", stack: "s" },
+            { label: "Blocked", data: [], backgroundColor: "#ef4444", stack: "s" }
+          ]
+        },
+        options: {
+          animation: false,
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+            y: { stacked: true, beginAtZero: true, ticks: { color: "#94a3b8", precision: 0 }, grid: { color: "#334155" } }
+          },
+          plugins: { legend: { labels: { color: "#e2e8f0" } } }
+        }
+      });
+    }
+
+    const charts = {
+      token_bucket: createChart("tbChart"),
+      sliding_window: createChart("swChart")
+    };
+    const totals = {
+      token_bucket: { allow: 0, block: 0 },
+      sliding_window: { allow: 0, block: 0 }
+    };
+
+    function recordEvent(ev) {
+      const chart = charts[ev.limiter];
+      if (!chart) return;
+      const sec = new Date(ev.time).toLocaleTimeString();
+      const labels = chart.data.labels;
+      let idx = labels.indexOf(sec);
+      if (idx === -1) {
+        labels.push(sec);
+        chart.data.datasets[0].data.push(0);
+        chart.data.datasets[1].data.push(0);
+        if (labels.length > MAX_BUCKETS) {
+          labels.shift();
+          chart.data.datasets[0].data.shift();
+          chart.data.datasets[1].data.shift();
+        }
+        idx = labels.length - 1;
+      }
+      if (ev.allowed) {
+        chart.data.datasets[0].data[idx]++;
+        totals[ev.limiter].allow++;
+      } else {
+        chart.data.datasets[1].data[idx]++;
+        totals[ev.limiter].block++;
+      }
+      chart.update();
+
+      const p = ev.limiter === "token_bucket" ? "tb" : "sw";
+      document.getElementById(p + "-allow").textContent = totals[ev.limiter].allow;
+      document.getElementById(p + "-block").textContent = totals[ev.limiter].block;
+      document.getElementById(p + "-rem").textContent = ev.remaining;
+    }
+
+    async function sendHits(count) {
+      await fetch(`/api/hit?count=${count}`, { method: "POST" });
+    }
+
+    let attackTimer = null;
+    function toggleAttack() {
+      const btn = document.getElementById("attackBtn");
+      if (attackTimer) {
+        clearInterval(attackTimer);
+        attackTimer = null;
+        btn.classList.remove("active");
+        btn.textContent = "Sustained attack";
+      } else {
+        attackTimer = setInterval(() => sendHits(3), 250);
+        btn.classList.add("active");
+        btn.textContent = "Stop attack";
+      }
+    }
+
+    function resetCharts() {
+      for (const name of Object.keys(charts)) {
+        charts[name].data.labels = [];
+        charts[name].data.datasets[0].data = [];
+        charts[name].data.datasets[1].data = [];
+        charts[name].update();
+        totals[name] = { allow: 0, block: 0 };
+      }
+      for (const p of ["tb", "sw"]) {
+        document.getElementById(p + "-allow").textContent = "0";
+        document.getElementById(p + "-block").textContent = "0";
+        document.getElementById(p + "-rem").textContent = "-";
+      }
+    }
+
+    fetch("/healthz").then(r => r.json()).then(d => {
+      document.getElementById("statusBadge").textContent = `Backend: ${d.backend} · Instance: ${d.instance}`;
+    }).catch(() => {});
+
+    const es = new EventSource("/events");
+    es.onmessage = (msg) => {
+      try { recordEvent(JSON.parse(msg.data)); } catch (_) {}
+    };
+  </script>
+</body>
+</html>

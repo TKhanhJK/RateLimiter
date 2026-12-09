@@ -23,23 +23,28 @@ func TestDashboardHealthAndHit(t *testing.T) {
 		t.Fatalf("/healthz status = %d, want 200", rec.Code)
 	}
 
-	// Burst of 20 requests -> TokenBucket allows 15 (burst), SlidingWindow allows 10 (limit).
+	// Burst of 20 requests from bot -> TokenBucket allows 15 (burst), SlidingWindow allows 10 (limit).
 	ch := a.hub.subscribe()
 	defer a.hub.unsubscribe(ch)
 
 	rec = httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/hit?count=20", nil))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/hit?device=bot&key=device:bot&count=20", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("/api/hit status = %d, want 200", rec.Code)
 	}
 
 	var resp struct {
-		Count         int `json:"count"`
-		TokenBucket   int `json:"token_bucket"`
-		SlidingWindow int `json:"sliding_window"`
+		Count         int    `json:"count"`
+		Device        string `json:"device"`
+		Key           string `json:"key"`
+		TokenBucket   int    `json:"token_bucket"`
+		SlidingWindow int    `json:"sliding_window"`
 	}
 	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
 		t.Fatalf("decode response error = %v", err)
+	}
+	if resp.Device != "bot" || resp.Key != "device:bot" {
+		t.Errorf("device/key = %q/%q, want bot/device:bot", resp.Device, resp.Key)
 	}
 	if resp.TokenBucket != 15 {
 		t.Errorf("token_bucket allowed = %d, want 15", resp.TokenBucket)

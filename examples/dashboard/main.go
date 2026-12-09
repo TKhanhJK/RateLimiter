@@ -1,5 +1,5 @@
 // Command dashboard runs a live comparison server for Token Bucket vs Sliding Window Counter
-// with Server-Sent Events and an embedded Chart.js frontend.
+// with Server-Sent Events and an embedded Dark Ops frontend featuring real-world client devices.
 package main
 
 import (
@@ -23,11 +23,15 @@ import (
 var indexHTML []byte
 
 type hitEvent struct {
-	Time      string `json:"time"`
-	Limiter   string `json:"limiter"`
-	Allowed   bool   `json:"allowed"`
-	Remaining int    `json:"remaining"`
-	Instance  string `json:"instance"`
+	Time         string `json:"time"`
+	Limiter      string `json:"limiter"`
+	Device       string `json:"device"`
+	Key          string `json:"key"`
+	Allowed      bool   `json:"allowed"`
+	Remaining    int    `json:"remaining"`
+	Limit        int    `json:"limit"`
+	RetryAfterMs int64  `json:"retryAfterMs"`
+	Instance     string `json:"instance"`
 }
 
 type sseHub struct {
@@ -40,7 +44,7 @@ func newSSEHub() *sseHub {
 }
 
 func (h *sseHub) subscribe() chan hitEvent {
-	ch := make(chan hitEvent, 128)
+	ch := make(chan hitEvent, 256)
 	h.mu.Lock()
 	h.clients[ch] = struct{}{}
 	h.mu.Unlock()
@@ -91,11 +95,22 @@ func (a *app) routes() http.Handler {
 	return mux
 }
 
+func sanitizeDevice(raw string) string {
+	switch raw {
+	case "phone", "laptop", "bot":
+		return raw
+	default:
+		return "laptop"
+	}
+}
+
 func (a *app) handleHit(w http.ResponseWriter, r *http.Request) {
 	key := r.URL.Query().Get("key")
 	if key == "" {
-		key = "demo"
+		key = "shared-api"
 	}
+	device := sanitizeDevice(r.URL.Query().Get("device"))
+
 	count := 1
 	if raw := r.URL.Query().Get("count"); raw != "" {
 		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
@@ -116,11 +131,15 @@ func (a *app) handleHit(w http.ResponseWriter, r *http.Request) {
 			tbAllowed++
 		}
 		a.hub.publish(hitEvent{
-			Time:      now,
-			Limiter:   "token_bucket",
-			Allowed:   tbRes.Allowed,
-			Remaining: tbRes.Remaining,
-			Instance:  a.instance,
+			Time:         now,
+			Limiter:      "token_bucket",
+			Device:       device,
+			Key:          key,
+			Allowed:      tbRes.Allowed,
+			Remaining:    tbRes.Remaining,
+			Limit:        tbRes.Limit,
+			RetryAfterMs: tbRes.RetryAfter.Milliseconds(),
+			Instance:     a.instance,
 		})
 
 		swRes, err := a.sw.Allow(r.Context(), key)
@@ -132,17 +151,23 @@ func (a *app) handleHit(w http.ResponseWriter, r *http.Request) {
 			swAllowed++
 		}
 		a.hub.publish(hitEvent{
-			Time:      now,
-			Limiter:   "sliding_window",
-			Allowed:   swRes.Allowed,
-			Remaining: swRes.Remaining,
-			Instance:  a.instance,
+			Time:         now,
+			Limiter:      "sliding_window",
+			Device:       device,
+			Key:          key,
+			Allowed:      swRes.Allowed,
+			Remaining:    swRes.Remaining,
+			Limit:        swRes.Limit,
+			RetryAfterMs: swRes.RetryAfter.Milliseconds(),
+			Instance:     a.instance,
 		})
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		"count":          count,
+		"device":         device,
+		"key":            key,
 		"token_bucket":   tbAllowed,
 		"sliding_window": swAllowed,
 		"instance":       a.instance,

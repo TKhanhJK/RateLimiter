@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/TKhanhJK/ratelimit"
-	"github.com/TKhanhJK/ratelimit/internal/clock"
+	ratelimit "github.com/TKhanhJK/RateLimiter"
+	"github.com/TKhanhJK/RateLimiter/internal/clock"
 )
 
 func TestRateConstructorsAndHelpers(t *testing.T) {

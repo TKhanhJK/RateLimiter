@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/TKhanhJK/ratelimit"
+	ratelimit "github.com/TKhanhJK/RateLimiter"
 )
 
 // Factory creates a Limiter configured with rate, plus an optional advance function

@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/TKhanhJK/ratelimit"
-	"github.com/TKhanhJK/ratelimit/memory"
-	"github.com/TKhanhJK/ratelimit/middleware"
+	ratelimit "github.com/TKhanhJK/RateLimiter"
+	"github.com/TKhanhJK/RateLimiter/memory"
+	"github.com/TKhanhJK/RateLimiter/middleware"
 )
 
 func newTieredHandler(opts ...ratelimit.Option) (http.Handler, func(), error) {

@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/TKhanhJK/ratelimit"
-	"github.com/TKhanhJK/ratelimit/internal/clock"
-	"github.com/TKhanhJK/ratelimit/memory"
-	"github.com/TKhanhJK/ratelimit/middleware"
+	ratelimit "github.com/TKhanhJK/RateLimiter"
+	"github.com/TKhanhJK/RateLimiter/internal/clock"
+	"github.com/TKhanhJK/RateLimiter/memory"
+	"github.com/TKhanhJK/RateLimiter/middleware"
 )
 
 type failingLimiter struct {

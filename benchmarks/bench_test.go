@@ -6,8 +6,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/TKhanhJK/ratelimit"
-	"github.com/TKhanhJK/ratelimit/memory"
+	ratelimit "github.com/TKhanhJK/RateLimiter"
+	"github.com/TKhanhJK/RateLimiter/memory"
 )
 
 type limiterFactory struct {

@@ -1,4 +1,4 @@
-module github.com/TKhanhJK/ratelimit
+module github.com/TKhanhJK/RateLimiter
 
 go 1.26.0
 

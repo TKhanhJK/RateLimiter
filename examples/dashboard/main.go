@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/TKhanhJK/ratelimit"
-	"github.com/TKhanhJK/ratelimit/memory"
-	rlredis "github.com/TKhanhJK/ratelimit/redis"
+	ratelimit "github.com/TKhanhJK/RateLimiter"
+	"github.com/TKhanhJK/RateLimiter/memory"
+	rlredis "github.com/TKhanhJK/RateLimiter/redis"
 	goredis "github.com/redis/go-redis/v9"
 )
 

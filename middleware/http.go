@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/TKhanhJK/ratelimit"
-	"github.com/TKhanhJK/ratelimit/internal/clock"
+	ratelimit "github.com/TKhanhJK/RateLimiter"
+	"github.com/TKhanhJK/RateLimiter/internal/clock"
 )
 
 // KeyFunc extracts the rate-limiting key (such as client IP, API key, or user ID)

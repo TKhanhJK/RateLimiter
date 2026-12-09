@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/TKhanhJK/ratelimit"
+	ratelimit "github.com/TKhanhJK/RateLimiter"
 	goredis "github.com/redis/go-redis/v9"
 )
 

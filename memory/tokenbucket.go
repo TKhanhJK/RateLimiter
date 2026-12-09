@@ -5,7 +5,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/TKhanhJK/ratelimit"
+	ratelimit "github.com/TKhanhJK/RateLimiter"
 )
 
 var _ ratelimit.Limiter = (*TokenBucket)(nil)

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/TKhanhJK/ratelimit/internal/clock"
+	"github.com/TKhanhJK/RateLimiter/internal/clock"
 )
 
 func TestShardedStoreSweepAndClose(t *testing.T) {

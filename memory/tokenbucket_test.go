@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/TKhanhJK/ratelimit"
-	"github.com/TKhanhJK/ratelimit/internal/clock"
-	"github.com/TKhanhJK/ratelimit/memory"
+	ratelimit "github.com/TKhanhJK/RateLimiter"
+	"github.com/TKhanhJK/RateLimiter/internal/clock"
+	"github.com/TKhanhJK/RateLimiter/memory"
 )
 
 func TestTokenBucketInitialBurst(t *testing.T) {

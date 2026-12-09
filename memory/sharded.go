@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/TKhanhJK/ratelimit"
+	ratelimit "github.com/TKhanhJK/RateLimiter"
 )
 
 type entry[T any] struct {

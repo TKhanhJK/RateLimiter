@@ -23,7 +23,7 @@ A clean, production-quality rate limiting library in Go (1.22+) featuring **Toke
 ## Installation
 
 ```bash
-go get github.com/TKhanhJK/ratelimit
+go get github.com/TKhanhJK/RateLimiter
 ```
 
 ## Quick Start
@@ -39,8 +39,8 @@ import (
 	"log"
 	"time"
 
-	"github.com/TKhanhJK/ratelimit"
-	"github.com/TKhanhJK/ratelimit/memory"
+	"github.com/TKhanhJK/RateLimiter"
+	"github.com/TKhanhJK/RateLimiter/memory"
 )
 
 func main() {

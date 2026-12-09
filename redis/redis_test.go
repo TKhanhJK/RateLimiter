@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/TKhanhJK/ratelimit"
-	"github.com/TKhanhJK/ratelimit/internal/contracttest"
-	rlredis "github.com/TKhanhJK/ratelimit/redis"
+	ratelimit "github.com/TKhanhJK/RateLimiter"
+	"github.com/TKhanhJK/RateLimiter/internal/contracttest"
+	rlredis "github.com/TKhanhJK/RateLimiter/redis"
 	"github.com/alicebob/miniredis/v2"
 	goredis "github.com/redis/go-redis/v9"
 )

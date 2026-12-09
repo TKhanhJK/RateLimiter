@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Rules and workflow for AI agents working on `github.com/TKhanhJK/ratelimit`.
+Rules and workflow for AI agents working on `github.com/TKhanhJK/RateLimiter`.
 
 ## Workflow
 

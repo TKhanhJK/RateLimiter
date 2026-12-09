@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/TKhanhJK/ratelimit"
-	"github.com/TKhanhJK/ratelimit/internal/clock"
+	ratelimit "github.com/TKhanhJK/RateLimiter"
+	"github.com/TKhanhJK/RateLimiter/internal/clock"
 )
 
 // stubLimiter demonstrates the Limiter contract before backend implementations exist.

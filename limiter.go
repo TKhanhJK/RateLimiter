@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/TKhanhJK/ratelimit/internal/clock"
+	"github.com/TKhanhJK/RateLimiter/internal/clock"
 )
 
 // Sentinel errors returned by rate limiters.

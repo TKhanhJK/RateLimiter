@@ -14,12 +14,12 @@
       --border-strong: #363c49;
       --text: #eceef2;
       --text-secondary: #a1a8b8;
-      --text-muted: #7c8496;
+      --text-muted: #939bad;
       --allow: #22a562;
       --allow-bg: rgba(34, 165, 98, 0.14);
       --block: #d94854;
       --block-bg: rgba(217, 72, 84, 0.14);
-      --tb-accent: #3b82f6;
+      --tb-accent: #2563eb;
       --sw-accent: #d48a29;
     }
     * { box-sizing: border-box; }
@@ -123,9 +123,9 @@
     .btn:hover { background: var(--surface-hover); }
     .btn:active { transform: translateY(1px); }
     .btn-primary {
-      background: var(--tb-accent); border-color: var(--tb-accent); color: #ffffff; font-weight: 600;
+      background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; font-weight: 600;
     }
-    .btn-primary:hover { background: #2f6fe0; border-color: #2f6fe0; }
+    .btn-primary:hover { background: #1e40af; border-color: #1e40af; }
     .btn-danger {
       background: rgba(217, 72, 84, 0.16); border-color: rgba(217, 72, 84, 0.5); color: #f4a4ab; font-weight: 600;
     }
@@ -135,8 +135,7 @@
     }
 
     .gate-card { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-    .gate-tb { border-left: 3px solid var(--tb-accent); }
-    .gate-sw { border-left: 3px solid var(--sw-accent); }
+    .gate-title-row { display: inline-flex; align-items: center; gap: 8px; }
     .gate-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
     .gate-title { font-size: 14px; font-weight: 600; color: var(--text); }
     .gate-desc { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
@@ -333,10 +332,10 @@
           <canvas id="flowCanvas" class="flow"></canvas>
         </div>
 
-        <div class="card gate-card gate-tb">
+        <div class="card gate-card">
           <div class="gate-head">
             <div>
-              <div class="gate-title">Token Bucket</div>
+              <div class="gate-title gate-title-row"><span class="swatch" style="background:#3b82f6"></span>Token Bucket</div>
               <div class="gate-desc">Refills 2 tokens/sec · Burst capacity 15 (lazy refill)</div>
             </div>
             <div class="gate-quota">
@@ -352,10 +351,10 @@
           </div>
         </div>
 
-        <div class="card gate-card gate-sw">
+        <div class="card gate-card">
           <div class="gate-head">
             <div>
-              <div class="gate-title">Sliding Window Counter</div>
+              <div class="gate-title gate-title-row"><span class="swatch" style="background:var(--sw-accent)"></span>Sliding Window Counter</div>
               <div class="gate-desc">Limit 10 req/5s · Weighted previous + current window</div>
             </div>
             <div class="gate-quota">

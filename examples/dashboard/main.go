@@ -110,6 +110,9 @@ func (a *app) handleHit(w http.ResponseWriter, r *http.Request) {
 		key = "shared-api"
 	}
 	device := sanitizeDevice(r.URL.Query().Get("device"))
+	target := r.URL.Query().Get("limiter") // "", "both", "token_bucket", or "sliding_window"
+	runTB := target == "" || target == "both" || target == "token_bucket"
+	runSW := target == "" || target == "both" || target == "sliding_window"
 
 	count := 1
 	if raw := r.URL.Query().Get("count"); raw != "" {
@@ -122,45 +125,49 @@ func (a *app) handleHit(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 
 	for range count {
-		tbRes, err := a.tb.Allow(r.Context(), key)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
+		if runTB {
+			tbRes, err := a.tb.Allow(r.Context(), key)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			if tbRes.Allowed {
+				tbAllowed++
+			}
+			a.hub.publish(hitEvent{
+				Time:         now,
+				Limiter:      "token_bucket",
+				Device:       device,
+				Key:          key,
+				Allowed:      tbRes.Allowed,
+				Remaining:    tbRes.Remaining,
+				Limit:        tbRes.Limit,
+				RetryAfterMs: tbRes.RetryAfter.Milliseconds(),
+				Instance:     a.instance,
+			})
 		}
-		if tbRes.Allowed {
-			tbAllowed++
-		}
-		a.hub.publish(hitEvent{
-			Time:         now,
-			Limiter:      "token_bucket",
-			Device:       device,
-			Key:          key,
-			Allowed:      tbRes.Allowed,
-			Remaining:    tbRes.Remaining,
-			Limit:        tbRes.Limit,
-			RetryAfterMs: tbRes.RetryAfter.Milliseconds(),
-			Instance:     a.instance,
-		})
 
-		swRes, err := a.sw.Allow(r.Context(), key)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
+		if runSW {
+			swRes, err := a.sw.Allow(r.Context(), key)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			if swRes.Allowed {
+				swAllowed++
+			}
+			a.hub.publish(hitEvent{
+				Time:         now,
+				Limiter:      "sliding_window",
+				Device:       device,
+				Key:          key,
+				Allowed:      swRes.Allowed,
+				Remaining:    swRes.Remaining,
+				Limit:        swRes.Limit,
+				RetryAfterMs: swRes.RetryAfter.Milliseconds(),
+				Instance:     a.instance,
+			})
 		}
-		if swRes.Allowed {
-			swAllowed++
-		}
-		a.hub.publish(hitEvent{
-			Time:         now,
-			Limiter:      "sliding_window",
-			Device:       device,
-			Key:          key,
-			Allowed:      swRes.Allowed,
-			Remaining:    swRes.Remaining,
-			Limit:        swRes.Limit,
-			RetryAfterMs: swRes.RetryAfter.Milliseconds(),
-			Instance:     a.instance,
-		})
 	}
 
 	w.Header().Set("Content-Type", "application/json")

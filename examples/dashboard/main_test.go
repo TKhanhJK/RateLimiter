@@ -55,4 +55,17 @@ func TestDashboardHealthAndHit(t *testing.T) {
 	if len(ch) != 40 {
 		t.Errorf("SSE events published = %d, want 40", len(ch))
 	}
+
+	// Single-limiter mode: only hits token_bucket when limiter=token_bucket.
+	for len(ch) > 0 {
+		<-ch
+	}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/hit?limiter=token_bucket&device=phone&key=device:phone&count=2", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("/api/hit token_bucket status = %d, want 200", rec.Code)
+	}
+	if len(ch) != 2 {
+		t.Errorf("single-limiter SSE events = %d, want 2", len(ch))
+	}
 }

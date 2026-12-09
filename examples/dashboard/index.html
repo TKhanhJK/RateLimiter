@@ -3,467 +3,415 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Go Rate Limiter — Live Traffic Control</title>
+  <title>Go Rate Limiter — Dashboard</title>
   <style>
     :root {
-      --bg: #0e0f12;
-      --surface: #16181d;
-      --surface-elevated: #1e2128;
-      --surface-hover: #262a33;
-      --border: #272b34;
-      --border-strong: #363c49;
-      --text: #eceef2;
-      --text-secondary: #a1a8b8;
-      --text-muted: #939bad;
-      --allow: #22a562;
-      --allow-bg: rgba(34, 165, 98, 0.14);
-      --block: #d94854;
-      --block-bg: rgba(217, 72, 84, 0.14);
-      --tb-accent: #2563eb;
-      --sw-accent: #d48a29;
+      --bg: #000000;
+      --surface: #0a0a0a;
+      --elevated: #141414;
+      --hover: #1c1c1c;
+      --border: #222222;
+      --border-strong: #333333;
+      --text: #ffffff;
+      --muted: #a1a1aa;
+      --dim: #71717a;
+      --allow: #22c55e;
+      --block: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
-      padding: 20px;
-      background-color: var(--bg);
+      padding: 24px 20px;
+      background: var(--bg);
       color: var(--text);
       font-size: 14px;
-      line-height: 1.45;
+      line-height: 1.5;
       font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-    }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
 
-    header {
-      padding: 16px 20px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
+    /* Header & Tabs */
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+    h1 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
+    .meta-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 999px; font-size: 13px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-icon {
-      width: 38px; height: 38px; border-radius: 10px;
-      background: var(--surface-elevated); border: 1px solid var(--border-strong);
-      display: flex; align-items: center; justify-content: center; color: var(--text);
-    }
-    h1 { margin: 0; font-size: 1.125rem; font-weight: 650; letter-spacing: -0.01em; }
-    .subtitle { margin: 2px 0 0; font-size: 13px; color: var(--text-secondary); }
-    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--allow); }
 
-    .segmented {
-      display: inline-flex; padding: 3px; border-radius: 9px;
+    .tabs {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      border-bottom: 1px solid var(--border); padding-bottom: 12px;
+    }
+    .tab-group { display: inline-flex; gap: 6px; }
+    .tab-btn {
+      padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer;
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .tab-btn:hover { color: var(--text); background: var(--elevated); }
+    .tab-btn.active { background: var(--text); color: var(--bg); font-weight: 600; }
+
+    /* Block 1: Compact Device & Action Bar */
+    .control-bar { display: flex; flex-direction: column; gap: 14px; }
+    .control-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .pill-group { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+
+    .dev-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 13px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer;
+      background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+      transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+    }
+    .dev-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .dev-btn.active { background: var(--elevated); color: var(--text); border-color: var(--text); }
+
+    .seg {
+      display: inline-flex; padding: 3px; border-radius: 8px;
       background: var(--bg); border: 1px solid var(--border);
     }
     .seg-btn {
-      border: 1px solid transparent; background: transparent; color: var(--text-secondary);
-      padding: 6px 12px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer;
-      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+      padding: 5px 11px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer;
+      background: transparent; color: var(--muted); border: none;
     }
-    .seg-btn:hover { color: var(--text); }
-    .seg-btn.active {
-      background: var(--surface-elevated); color: var(--text); border-color: var(--border-strong);
-    }
-
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 12px; border-radius: 9px; font-size: 13px;
-      background: var(--bg); border: 1px solid var(--border); color: var(--text-secondary);
-    }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--allow); }
-
-    .flow-grid { display: grid; grid-template-columns: 4fr 5fr 3fr; gap: 16px; align-items: stretch; }
-    @media (max-width: 1024px) { .flow-grid { grid-template-columns: 1fr; } }
-
-    .col { display: flex; flex-direction: column; gap: 12px; }
-    .section-head {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      font-size: 13px; font-weight: 600; color: var(--text-secondary);
-      padding: 0 2px;
-    }
-    .key-tag {
-      font-size: 12px; color: var(--text-secondary);
-      background: var(--surface); border: 1px solid var(--border);
-      padding: 2px 8px; border-radius: 6px;
-    }
-
-    .device-card {
-      padding: 14px; display: flex; flex-direction: column; gap: 12px;
-      transition: border-color 180ms ease;
-    }
-    .device-card.flash-allow { border-color: var(--allow); }
-    .device-card.flash-block { border-color: var(--block); }
-
-    .device-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .device-info { display: flex; align-items: center; gap: 10px; }
-    .dev-icon {
-      width: 36px; height: 36px; border-radius: 9px;
-      background: var(--surface-elevated); border: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: center; color: var(--text-secondary);
-    }
-    .dev-name { font-size: 14px; font-weight: 600; color: var(--text); }
-    .dev-meta { font-size: 12px; color: var(--text-muted); }
-    .dev-counter { font-size: 13px; }
-    .dev-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .seg-btn.active { background: var(--elevated); color: var(--text); }
 
     .btn {
-      border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 500;
-      cursor: pointer; border: 1px solid var(--border-strong);
-      background: var(--surface-elevated); color: var(--text);
-      transition: background-color 140ms ease, border-color 140ms ease, transform 80ms ease;
+      padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer;
+      background: var(--elevated); color: var(--text); border: 1px solid var(--border-strong);
+      transition: background-color 140ms ease, opacity 140ms ease, transform 80ms ease;
     }
-    .btn:hover { background: var(--surface-hover); }
+    .btn:hover { background: var(--hover); }
     .btn:active { transform: translateY(1px); }
-    .btn-primary {
-      background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; font-weight: 600;
-    }
-    .btn-primary:hover { background: #1e40af; border-color: #1e40af; }
-    .btn-danger {
-      background: rgba(217, 72, 84, 0.16); border-color: rgba(217, 72, 84, 0.5); color: #f4a4ab; font-weight: 600;
-    }
-    .btn-danger:hover { background: rgba(217, 72, 84, 0.24); }
-    .btn-active-stop {
-      background: var(--allow-bg); border-color: rgba(34, 165, 98, 0.55); color: #86dfb0; font-weight: 600;
-    }
+    .btn-white { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+    .btn-white:hover { background: #e4e4e7; }
+    .btn-attack-on { background: #b91c1c; color: var(--text); border-color: #b91c1c; font-weight: 600; }
+    .btn-attack-on:hover { background: #991b1b; }
 
-    .gate-card { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-    .gate-title-row { display: inline-flex; align-items: center; gap: 8px; }
-    .gate-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-    .gate-title { font-size: 14px; font-weight: 600; color: var(--text); }
-    .gate-desc { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
-    .gate-quota { text-align: right; }
-    .gate-quota-label { font-size: 12px; color: var(--text-muted); }
-    .gate-quota-val { font-size: 16px; font-weight: 700; color: var(--text); }
+    /* Block 2: Algorithm Visualizers */
+    .algo-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+    .algo-title { margin: 0; font-size: 1.05rem; font-weight: 600; }
+    .algo-desc { margin: 4px 0 0; font-size: 13px; color: var(--muted); max-width: 620px; }
 
-    .bar-track {
-      height: 10px; border-radius: 999px; background: var(--bg);
-      border: 1px solid var(--border); overflow: hidden;
-    }
-    .bar-fill {
-      width: 100%; height: 100%; border-radius: 999px;
-      transform-origin: left center;
-      transform: scaleX(1);
-      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
-    }
-    .bar-tb { background: var(--tb-accent); }
-    .bar-sw { background: var(--sw-accent); }
-
-    .stats-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-secondary); }
-
-    .origin-card {
-      padding: 18px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
-    }
-    .origin-icon {
-      width: 48px; height: 48px; margin: 0 auto 8px; border-radius: 12px;
-      background: var(--surface-elevated); border: 1px solid var(--border-strong);
-      display: flex; align-items: center; justify-content: center; color: var(--allow);
-    }
-    .origin-status { font-size: 13px; color: var(--allow); font-weight: 500; margin-top: 2px; }
-    .kv-box {
-      background: var(--bg); border: 1px solid var(--border);
-      border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px;
-    }
-    .kv-row { display: flex; justify-content: space-between; align-items: center; }
-    .kv-divider { padding-top: 8px; border-top: 1px solid var(--border); }
-    .tip-box {
-      background: var(--surface-elevated); border: 1px solid var(--border);
-      border-radius: 10px; padding: 12px; font-size: 13px; color: var(--text-secondary); line-height: 1.5;
-    }
-
-    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 768px) { .charts-grid { grid-template-columns: 1fr; } }
-    .chart-card { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .chart-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--text); }
-    .legend { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--text-secondary); }
-    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
-    .swatch { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
-
-    canvas.flow {
-      width: 100%; height: 108px; display: block; border-radius: 9px;
-      background: var(--bg); border: 1px solid var(--border);
-    }
-    canvas.bars { width: 100%; height: 185px; display: block; }
-
-    .log-card { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .log-list { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; font-size: 13px; }
-    .log-item {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
-      padding: 7px 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border);
-    }
-    .pill { padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
-    .pill-ok { background: var(--allow-bg); color: #6ee0a1; }
-    .pill-blk { background: var(--block-bg); color: #f2949c; }
+    .kpi-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+    @media (max-width: 600px) { .kpi-strip { grid-template-columns: 1fr; } }
+    .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 1.45rem; font-weight: 600; margin-top: 2px; }
     .c-allow { color: var(--allow); }
     .c-block { color: var(--block); }
-    .c-tb { color: #78a8ff; }
-    .c-sw { color: #e5a952; }
-    .c-muted { color: var(--text-muted); }
-    .c-sec { color: var(--text-secondary); }
+
+    /* Token Bucket Visual */
+    .bucket-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 18px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .bucket-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+    .token-grid { display: grid; grid-template-columns: repeat(15, 1fr); gap: 8px; }
+    @media (max-width: 640px) { .token-grid { grid-template-columns: repeat(5, 1fr); } }
+    .token-slot {
+      height: 36px; border-radius: 6px; border: 1px solid var(--border-strong); background: transparent;
+      transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+    }
+    .token-slot.filled { background: var(--text); border-color: var(--text); }
+    .formula-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border);
+      font-size: 13px; color: var(--muted);
+    }
+
+    /* Sliding Window Visual */
+    .window-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .window-grid { grid-template-columns: 1fr; } }
+    .win-pane { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .win-pane.current { border-color: var(--border-strong); }
+    .win-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+    .win-count { font-size: 1.75rem; font-weight: 600; }
+    .bar-track { height: 8px; border-radius: 999px; background: var(--elevated); overflow: hidden; }
+    .bar-fill {
+      width: 100%; height: 100%; background: var(--text); border-radius: 999px;
+      transform-origin: left center; transform: scaleX(0);
+      transition: transform 140ms linear; will-change: transform;
+    }
+
+    /* Compare Grid */
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 768px) { .compare-grid { grid-template-columns: 1fr; } }
+
+    /* Block 3: Chart */
+    .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .chart-title { margin: 0; font-size: 14px; font-weight: 600; }
+    .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 8px; height: 8px; border-radius: 2px; }
+    canvas.bars { width: 100%; height: 190px; display: block; }
+
+    .hidden { display: none !important; }
+    .status-note { font-size: 13px; color: var(--muted); }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header class="card">
-      <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4v5c0 5.25-3.5 9.75-8 11-4.5-1.25-8-5.75-8-11V7l8-4z" />
-          </svg>
-        </div>
-        <div>
-          <h1>Go Rate Limiter — Live Traffic Control</h1>
-          <p class="subtitle">Token Bucket (10 req/5s, burst 15) vs Sliding Window Counter (10 req/5s) · Real-time SSE</p>
-        </div>
+  <div class="wrap">
+    <!-- Minimal Header -->
+    <header>
+      <div>
+        <h1>Go Rate Limiter</h1>
       </div>
-
-      <div class="header-actions">
-        <div class="segmented" role="group" aria-label="Rate limit key mode">
-          <button id="modeShared" class="seg-btn active" onclick="setKeyMode('shared')">Shared key</button>
-          <button id="modeDevice" class="seg-btn" onclick="setKeyMode('device')">Per-device key</button>
-        </div>
-        <div class="status-pill mono"><span class="status-dot"></span><span id="statusBadge">Connecting...</span></div>
-        <button class="btn" onclick="resetUI()">Reset charts</button>
+      <div class="meta-pill mono">
+        <span class="live-dot"></span>
+        <span id="statusBadge">connecting...</span>
       </div>
     </header>
 
-    <section class="flow-grid">
-      <!-- Column 1: Real-World Client Devices -->
-      <div class="col">
-        <div class="section-head">
-          <span>1. Client devices</span>
-          <span id="keyHint" class="key-tag mono">key: shared-api</span>
+    <!-- Algorithm Tabs -->
+    <nav class="tabs" aria-label="Algorithm views">
+      <div class="tab-group">
+        <button id="tab-tb" class="tab-btn active" onclick="setTab('tb')">Token Bucket</button>
+        <button id="tab-sw" class="tab-btn" onclick="setTab('sw')">Sliding Window Counter</button>
+        <button id="tab-cmp" class="tab-btn" onclick="setTab('cmp')">Compare</button>
+      </div>
+      <button class="btn" onclick="resetView()">Reset</button>
+    </nav>
+
+    <!-- Block 1: Compact Client Device & Action Bar -->
+    <section class="card control-bar">
+      <div class="control-row">
+        <div class="pill-group" role="group" aria-label="Select client device">
+          <button id="dev-phone" class="dev-btn active" onclick="setDevice('phone')">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18h2" stroke-linecap="round" />
+            </svg>
+            Mobile App
+          </button>
+          <button id="dev-laptop" class="dev-btn" onclick="setDevice('laptop')">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <rect x="4" y="5" width="16" height="11" rx="1.5" /><path d="M2 18.5h20" stroke-linecap="round" />
+            </svg>
+            Web Browser
+          </button>
+          <button id="dev-bot" class="dev-btn" onclick="setDevice('bot')">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <rect x="5" y="7" width="14" height="11" rx="2.5" /><path d="M12 7V4m-3 7h.01M15 11h.01M9 15h6" stroke-linecap="round" />
+            </svg>
+            Bot Scraper
+          </button>
         </div>
 
-        <div id="card-phone" class="card device-card">
-          <div class="device-head">
-            <div class="device-info">
-              <div class="dev-icon" aria-hidden="true">
-                <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                  <rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18h2" stroke-linecap="round" />
-                </svg>
-              </div>
-              <div>
-                <div class="dev-name">Mobile App</div>
-                <div class="dev-meta mono">iOS · 192.168.1.12</div>
-              </div>
-            </div>
-            <div class="dev-counter mono">
-              <span class="c-allow" id="dev-phone-ok">0</span> <span class="c-muted">/</span> <span class="c-block" id="dev-phone-blk">0</span>
-            </div>
-          </div>
-          <div class="dev-btns">
-            <button class="btn btn-primary" onclick="sendFrom('phone', 1)">Send 1 req</button>
-            <button class="btn" onclick="sendFrom('phone', 10)">Burst 10</button>
-          </div>
-        </div>
-
-        <div id="card-laptop" class="card device-card">
-          <div class="device-head">
-            <div class="device-info">
-              <div class="dev-icon" aria-hidden="true">
-                <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                  <rect x="4" y="5" width="16" height="11" rx="1.5" /><path d="M2 18.5h20" stroke-linecap="round" />
-                </svg>
-              </div>
-              <div>
-                <div class="dev-name">Web Browser</div>
-                <div class="dev-meta mono">Chrome · 10.0.4.88</div>
-              </div>
-            </div>
-            <div class="dev-counter mono">
-              <span class="c-allow" id="dev-laptop-ok">0</span> <span class="c-muted">/</span> <span class="c-block" id="dev-laptop-blk">0</span>
-            </div>
-          </div>
-          <div class="dev-btns">
-            <button class="btn btn-primary" onclick="sendFrom('laptop', 1)">Send 1 req</button>
-            <button class="btn" onclick="sendFrom('laptop', 25)">Burst 25</button>
-          </div>
-        </div>
-
-        <div id="card-bot" class="card device-card">
-          <div class="device-head">
-            <div class="device-info">
-              <div class="dev-icon" aria-hidden="true">
-                <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                  <rect x="5" y="7" width="14" height="11" rx="2.5" /><path d="M12 7V4m-3 7h.01M15 11h.01M9 15h6" stroke-linecap="round" />
-                </svg>
-              </div>
-              <div>
-                <div class="dev-name">Bot Scraper</div>
-                <div class="dev-meta mono">Automated · 203.0.113.99</div>
-              </div>
-            </div>
-            <div class="dev-counter mono">
-              <span class="c-allow" id="dev-bot-ok">0</span> <span class="c-muted">/</span> <span class="c-block" id="dev-bot-blk">0</span>
-            </div>
-          </div>
-          <div class="dev-btns">
-            <button class="btn" onclick="sendFrom('bot', 50)">Burst 50</button>
-            <button id="attackBtn" class="btn btn-danger" onclick="toggleAttack()">Sustained attack</button>
-          </div>
+        <div class="seg" role="group" aria-label="Key mode">
+          <button id="modeShared" class="seg-btn active" onclick="setKeyMode('shared')">Shared key</button>
+          <button id="modeDevice" class="seg-btn" onclick="setKeyMode('device')">Per-device key</button>
         </div>
       </div>
 
-      <!-- Column 2: Animated Packet Stream + Dual Gates -->
-      <div class="col">
-        <div class="section-head">
-          <span>2. Rate limiter gates</span>
-          <span class="legend">
-            <span class="legend-item"><span class="swatch" style="background:var(--allow)"></span>200 OK</span>
-            <span class="legend-item"><span class="swatch" style="background:var(--block)"></span>429 Blocked</span>
-          </span>
+      <div class="control-row">
+        <div class="pill-group">
+          <button class="btn btn-white" onclick="sendHit(1)">Send 1 request</button>
+          <button class="btn" onclick="sendHit(15)">Burst 15</button>
+          <button class="btn" onclick="sendHit(50)">Burst 50</button>
+          <button id="attackBtn" class="btn" onclick="toggleAttack()">Sustained attack</button>
         </div>
-
-        <div class="card" style="padding:12px 14px">
-          <div class="section-head" style="margin-bottom:8px;padding:0">
-            <span>Live request stream</span>
-            <span class="c-muted" style="font-weight:400">Clients → Shield → API</span>
-          </div>
-          <canvas id="flowCanvas" class="flow"></canvas>
-        </div>
-
-        <div class="card gate-card">
-          <div class="gate-head">
-            <div>
-              <div class="gate-title gate-title-row"><span class="swatch" style="background:#3b82f6"></span>Token Bucket</div>
-              <div class="gate-desc">Refills 2 tokens/sec · Burst capacity 15 (lazy refill)</div>
-            </div>
-            <div class="gate-quota">
-              <div class="gate-quota-label">Remaining</div>
-              <div class="gate-quota-val mono"><span id="tb-rem">15</span><span class="c-muted" style="font-size:13px">/15</span></div>
-            </div>
-          </div>
-          <div class="bar-track"><div id="tb-bar" class="bar-fill bar-tb"></div></div>
-          <div class="stats-row mono">
-            <span class="c-allow">Allowed: <strong id="tb-allow">0</strong></span>
-            <span class="c-block">Blocked: <strong id="tb-block">0</strong></span>
-            <span>Pass rate: <strong id="tb-rate">100%</strong></span>
-          </div>
-        </div>
-
-        <div class="card gate-card">
-          <div class="gate-head">
-            <div>
-              <div class="gate-title gate-title-row"><span class="swatch" style="background:var(--sw-accent)"></span>Sliding Window Counter</div>
-              <div class="gate-desc">Limit 10 req/5s · Weighted previous + current window</div>
-            </div>
-            <div class="gate-quota">
-              <div class="gate-quota-label">Remaining</div>
-              <div class="gate-quota-val mono"><span id="sw-rem">10</span><span class="c-muted" style="font-size:13px">/10</span></div>
-            </div>
-          </div>
-          <div class="bar-track"><div id="sw-bar" class="bar-fill bar-sw"></div></div>
-          <div class="stats-row mono">
-            <span class="c-allow">Allowed: <strong id="sw-allow">0</strong></span>
-            <span class="c-block">Blocked: <strong id="sw-block">0</strong></span>
-            <span>Pass rate: <strong id="sw-rate">100%</strong></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Column 3: Protected Origin Server -->
-      <div class="col">
-        <div class="section-head"><span>3. Protected API origin</span></div>
-        <div class="card origin-card">
-          <div style="text-align:center">
-            <div class="origin-icon" aria-hidden="true">
-              <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                <rect x="3" y="4" width="18" height="6" rx="1.5" />
-                <rect x="3" y="14" width="18" height="6" rx="1.5" />
-                <path d="M7 7h.01M7 17h.01M11 7h6M11 17h6" stroke-linecap="round" />
-              </svg>
-            </div>
-            <div style="font-weight:650;font-size:15px">API Backend</div>
-            <div class="origin-status">Healthy · Protected</div>
-          </div>
-
-          <div class="kv-box">
-            <div class="kv-row"><span class="c-sec">Total checks</span><span class="mono" style="font-weight:650" id="srv-total">0</span></div>
-            <div class="kv-row"><span class="c-sec">Allowed (Token Bucket)</span><span class="mono c-tb" style="font-weight:650" id="srv-tb-ok">0</span></div>
-            <div class="kv-row"><span class="c-sec">Allowed (Sliding Window)</span><span class="mono c-sw" style="font-weight:650" id="srv-sw-ok">0</span></div>
-            <div class="kv-row kv-divider">
-              <span class="c-sec">Deflected 429s</span><span class="mono c-block" style="font-weight:650" id="srv-deflected">0</span>
-            </div>
-          </div>
-
-          <div class="tip-box">
-            <strong style="color:var(--text)">Try this:</strong> Click <strong>Burst 50</strong> on Bot Scraper — Token Bucket absorbs <span class="mono">15</span> immediately while Sliding Window caps smoothly at <span class="mono">10</span>. Then switch to <strong>Per-device key</strong> to see key isolation live.
-          </div>
-        </div>
+        <div class="status-note mono" id="activeContext">Mobile App · key: shared-api</div>
       </div>
     </section>
 
-    <section class="charts-grid">
-      <div class="card chart-card">
+    <!-- VIEW 1: TOKEN BUCKET -->
+    <div id="view-tb" class="wrap" style="margin:0;max-width:none;gap:16px">
+      <section class="card">
+        <div class="algo-head">
+          <div>
+            <h2 class="algo-title">Token Bucket (Lazy Refill)</h2>
+            <p class="algo-desc">Starts full with 15 tokens and refills at 2 tokens/sec on demand. Short bursts up to 15 pass immediately; once empty, requests return 429 until new tokens accumulate.</p>
+          </div>
+          <div class="meta-pill mono" id="tb-last-status">Ready</div>
+        </div>
+
+        <div class="bucket-box">
+          <div class="bucket-top">
+            <span>Token capacity (each white block = 1 token)</span>
+            <span class="mono" style="color:var(--text)"><strong id="tb-rem-inline">15</strong> / 15 tokens</span>
+          </div>
+          <div id="tb-grid" class="token-grid" aria-label="15 token slots"></div>
+          <div class="formula-bar mono">
+            <span>tokens = min(burst, tokens + elapsed × 2.0)</span>
+            <span id="tb-retry">retryAfter: 0ms</span>
+          </div>
+        </div>
+
+        <div class="kpi-strip mono">
+          <div class="kpi"><div class="kpi-label">Allowed (200)</div><div class="kpi-val c-allow" id="tb-allow">0</div></div>
+          <div class="kpi"><div class="kpi-label">Blocked (429)</div><div class="kpi-val c-block" id="tb-block">0</div></div>
+          <div class="kpi"><div class="kpi-label">Remaining tokens</div><div class="kpi-val" id="tb-rem">15</div></div>
+        </div>
+      </section>
+
+      <section class="card">
         <div class="chart-head">
-          <h2 class="chart-title">Token Bucket — Requests / sec</h2>
+          <h3 class="chart-title">Token Bucket — Requests / sec</h3>
           <div class="legend">
             <span class="legend-item"><span class="swatch" style="background:var(--allow)"></span>Allowed</span>
             <span class="legend-item"><span class="swatch" style="background:var(--block)"></span>Blocked</span>
           </div>
         </div>
         <canvas id="tbChart" class="bars"></canvas>
-      </div>
-      <div class="card chart-card">
+      </section>
+    </div>
+
+    <!-- VIEW 2: SLIDING WINDOW COUNTER -->
+    <div id="view-sw" class="wrap hidden" style="margin:0;max-width:none;gap:16px">
+      <section class="card">
+        <div class="algo-head">
+          <div>
+            <h2 class="algo-title">Sliding Window Counter</h2>
+            <p class="algo-desc">Combines the previous 5s window (weighted by remaining overlap) with the current 5s window. Caps strictly at 10 requests per rolling 5s, preventing the 2× boundary burst of Fixed Window.</p>
+          </div>
+          <div class="meta-pill mono" id="sw-last-status">Ready</div>
+        </div>
+
+        <div class="bucket-box">
+          <div class="window-grid">
+            <div class="win-pane">
+              <div class="win-label"><span>Previous 5s window</span><span class="mono" id="sw-weight-label">weight 1.00</span></div>
+              <div class="win-count mono" id="sw-prev">0</div>
+              <div class="bar-track"><div id="sw-weight-bar" class="bar-fill"></div></div>
+            </div>
+            <div class="win-pane current">
+              <div class="win-label"><span>Current 5s window</span><span class="mono" id="sw-elapsed-label">0.0s / 5.0s</span></div>
+              <div class="win-count mono" id="sw-curr">0</div>
+              <div class="bar-track"><div id="sw-elapsed-bar" class="bar-fill"></div></div>
+            </div>
+          </div>
+
+          <div class="formula-bar mono">
+            <span id="sw-formula">estimate = 0 × 1.00 + 0 = 0.0 / 10</span>
+            <span id="sw-retry">retryAfter: 0ms</span>
+          </div>
+        </div>
+
+        <div class="kpi-strip mono">
+          <div class="kpi"><div class="kpi-label">Allowed (200)</div><div class="kpi-val c-allow" id="sw-allow">0</div></div>
+          <div class="kpi"><div class="kpi-label">Blocked (429)</div><div class="kpi-val c-block" id="sw-block">0</div></div>
+          <div class="kpi"><div class="kpi-label">Remaining quota</div><div class="kpi-val" id="sw-rem">10</div></div>
+        </div>
+      </section>
+
+      <section class="card">
         <div class="chart-head">
-          <h2 class="chart-title">Sliding Window — Requests / sec</h2>
+          <h3 class="chart-title">Sliding Window Counter — Requests / sec</h3>
           <div class="legend">
             <span class="legend-item"><span class="swatch" style="background:var(--allow)"></span>Allowed</span>
             <span class="legend-item"><span class="swatch" style="background:var(--block)"></span>Blocked</span>
           </div>
         </div>
         <canvas id="swChart" class="bars"></canvas>
-      </div>
-    </section>
+      </section>
+    </div>
 
-    <section class="card log-card">
-      <div class="chart-head">
-        <h2 class="chart-title">Live HTTP traffic log (SSE)</h2>
-        <span class="c-muted" style="font-size:12px">Latest 10 events</span>
-      </div>
-      <div id="logList" class="log-list mono">
-        <div class="c-muted">Waiting for requests... click any device button above.</div>
-      </div>
-    </section>
+    <!-- VIEW 3: SIDE-BY-SIDE COMPARE -->
+    <div id="view-cmp" class="compare-grid hidden">
+      <section class="card" style="display:flex;flex-direction:column;gap:16px">
+        <div>
+          <h2 class="algo-title">Token Bucket</h2>
+          <p class="algo-desc">10 req / 5s · Burst 15 (absorbs short spikes)</p>
+        </div>
+        <div class="kpi-strip mono" style="margin-top:0">
+          <div class="kpi"><div class="kpi-label">Allowed</div><div class="kpi-val c-allow" id="cmp-tb-allow">0</div></div>
+          <div class="kpi"><div class="kpi-label">Blocked</div><div class="kpi-val c-block" id="cmp-tb-block">0</div></div>
+          <div class="kpi"><div class="kpi-label">Left</div><div class="kpi-val" id="cmp-tb-rem">15</div></div>
+        </div>
+        <canvas id="cmpTbChart" class="bars"></canvas>
+      </section>
+
+      <section class="card" style="display:flex;flex-direction:column;gap:16px">
+        <div>
+          <h2 class="algo-title">Sliding Window Counter</h2>
+          <p class="algo-desc">10 req / 5s · Smooth weighted cap (blocks bursts)</p>
+        </div>
+        <div class="kpi-strip mono" style="margin-top:0">
+          <div class="kpi"><div class="kpi-label">Allowed</div><div class="kpi-val c-allow" id="cmp-sw-allow">0</div></div>
+          <div class="kpi"><div class="kpi-label">Blocked</div><div class="kpi-val c-block" id="cmp-sw-block">0</div></div>
+          <div class="kpi"><div class="kpi-label">Left</div><div class="kpi-val" id="cmp-sw-rem">10</div></div>
+        </div>
+        <canvas id="cmpSwChart" class="bars"></canvas>
+      </section>
+    </div>
   </div>
 
   <script>
+    const TB_BURST = 15;
+    const SW_LIMIT = 10;
+    const SW_WINDOW_MS = 5000;
+    const MAX_BARS = 18;
+
+    let activeTab = 'tb';
+    let activeDevice = 'phone';
     let keyMode = 'shared';
     let attackTimer = null;
-    const MAX_BARS = 20;
 
+    const deviceLabels = { phone: 'Mobile App', laptop: 'Web Browser', bot: 'Bot Scraper' };
     const totals = { tbAllow: 0, tbBlock: 0, swAllow: 0, swBlock: 0 };
-    const devStats = { phone: { ok: 0, blk: 0 }, laptop: { ok: 0, blk: 0 }, bot: { ok: 0, blk: 0 } };
     const buckets = { token_bucket: [], sliding_window: [] };
-    const logs = [];
-    const packets = [];
-    const flashTimers = {};
-    const deviceMeta = {
-      phone: { label: 'Mobile App', yFrac: 0.22 },
-      laptop: { label: 'Web Browser', yFrac: 0.50 },
-      bot: { label: 'Bot Scraper', yFrac: 0.78 }
-    };
+    const swTracker = { win: Math.floor(Date.now() / SW_WINDOW_MS), prev: 0, curr: 0 };
+    let lastTbRem = TB_BURST;
+    let lastTbUpdateMs = Date.now();
+
+    // Build 15 token blocks
+    const tbGrid = document.getElementById('tb-grid');
+    for (let i = 0; i < TB_BURST; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'token-slot filled';
+      tbGrid.appendChild(slot);
+    }
+
+    function renderTokenGrid(count) {
+      const slots = tbGrid.children;
+      const n = Math.max(0, Math.min(TB_BURST, Math.floor(count)));
+      for (let i = 0; i < slots.length; i++) {
+        slots[i].classList.toggle('filled', i < n);
+      }
+      document.getElementById('tb-rem-inline').textContent = n;
+      document.getElementById('tb-rem').textContent = n;
+      document.getElementById('cmp-tb-rem').textContent = n;
+    }
+
+    function setTab(tab) {
+      activeTab = tab;
+      ['tb', 'sw', 'cmp'].forEach(id => {
+        document.getElementById(`tab-${id}`).classList.toggle('active', id === tab);
+        document.getElementById(`view-${id}`).classList.toggle('hidden', id !== tab);
+      });
+      redrawCharts();
+    }
+
+    function setDevice(dev) {
+      activeDevice = dev;
+      ['phone', 'laptop', 'bot'].forEach(d => {
+        document.getElementById(`dev-${d}`).classList.toggle('active', d === dev);
+      });
+      updateContextLabel();
+    }
 
     function setKeyMode(mode) {
       keyMode = mode;
       document.getElementById('modeShared').classList.toggle('active', mode === 'shared');
       document.getElementById('modeDevice').classList.toggle('active', mode === 'device');
-      document.getElementById('keyHint').textContent = mode === 'shared' ? 'key: shared-api' : 'key: per-device';
+      updateContextLabel();
     }
 
-    async function sendFrom(device, count) {
-      const key = keyMode === 'shared' ? 'shared-api' : `device:${device}`;
-      await fetch(`/api/hit?device=${encodeURIComponent(device)}&key=${encodeURIComponent(key)}&count=${count}`, { method: 'POST' });
+    function currentKey() {
+      return keyMode === 'shared' ? 'shared-api' : `device:${activeDevice}`;
+    }
+
+    function updateContextLabel() {
+      document.getElementById('activeContext').textContent = `${deviceLabels[activeDevice]} · key: ${currentKey()}`;
+    }
+
+    async function sendHit(count) {
+      const limiterParam = activeTab === 'tb' ? 'token_bucket' : activeTab === 'sw' ? 'sliding_window' : 'both';
+      await fetch(`/api/hit?limiter=${limiterParam}&device=${encodeURIComponent(activeDevice)}&key=${encodeURIComponent(currentKey())}&count=${count}`, { method: 'POST' });
     }
 
     function toggleAttack() {
@@ -472,23 +420,12 @@
         clearInterval(attackTimer);
         attackTimer = null;
         btn.textContent = 'Sustained attack';
-        btn.className = 'btn btn-danger';
+        btn.className = 'btn';
       } else {
-        attackTimer = setInterval(() => sendFrom('bot', 3), 250);
+        attackTimer = setInterval(() => sendHit(3), 250);
         btn.textContent = 'Stop attack';
-        btn.className = 'btn btn-active-stop';
+        btn.className = 'btn btn-attack-on';
       }
-    }
-
-    function flashCard(dev, allowed) {
-      const card = document.getElementById(`card-${dev}`);
-      if (!card) return;
-      clearTimeout(flashTimers[dev]);
-      card.classList.remove('flash-allow', 'flash-block');
-      card.classList.add(allowed ? 'flash-allow' : 'flash-block');
-      flashTimers[dev] = setTimeout(() => {
-        card.classList.remove('flash-allow', 'flash-block');
-      }, 280);
     }
 
     function recordBucket(limiter, sec, allowed) {
@@ -503,97 +440,65 @@
       if (allowed) b.allow++; else b.block++;
     }
 
-    function setBarScale(id, ratio) {
-      const clamped = Math.max(0, Math.min(1, ratio));
-      document.getElementById(id).style.transform = `scaleX(${clamped})`;
+    function syncSwWindow(nowMs) {
+      const curWin = Math.floor(nowMs / SW_WINDOW_MS);
+      if (curWin > swTracker.win) {
+        swTracker.prev = (curWin === swTracker.win + 1) ? swTracker.curr : 0;
+        swTracker.curr = 0;
+        swTracker.win = curWin;
+      }
     }
 
     function handleEvent(ev) {
-      const dev = deviceMeta[ev.device] ? ev.device : 'laptop';
-      const sec = new Date(ev.time).toLocaleTimeString([], { hour12: false, minute: '2-digit', second: '2-digit' });
+      const tMs = Date.parse(ev.time) || Date.now();
+      const sec = new Date(tMs).toLocaleTimeString([], { hour12: false, minute: '2-digit', second: '2-digit' });
       recordBucket(ev.limiter, sec, ev.allowed);
 
       if (ev.limiter === 'token_bucket') {
-        if (ev.allowed) { totals.tbAllow++; devStats[dev].ok++; } else { totals.tbBlock++; devStats[dev].blk++; }
-        document.getElementById('tb-rem').textContent = ev.remaining;
-        setBarScale('tb-bar', ev.limit > 0 ? ev.remaining / ev.limit : 0);
+        if (ev.allowed) totals.tbAllow++; else totals.tbBlock++;
+        lastTbRem = ev.remaining;
+        lastTbUpdateMs = Date.now();
+        renderTokenGrid(ev.remaining);
 
-        if (packets.length < 80) {
-          packets.push({
-            x: 0.04,
-            y: deviceMeta[dev].yFrac + (Math.random() - 0.5) * 0.08,
-            vx: 0.018 + Math.random() * 0.008,
-            vy: 0,
-            allowed: ev.allowed,
-            bounced: false,
-            alpha: 1,
-            color: ev.allowed ? '#22a562' : '#d94854'
-          });
-        }
-        flashCard(dev, ev.allowed);
+        const pill = document.getElementById('tb-last-status');
+        pill.textContent = ev.allowed ? '200 Allowed' : '429 Blocked';
+        pill.style.color = ev.allowed ? 'var(--allow)' : 'var(--block)';
+        document.getElementById('tb-retry').textContent = `retryAfter: ${ev.retryAfterMs}ms`;
       } else if (ev.limiter === 'sliding_window') {
-        if (ev.allowed) totals.swAllow++; else totals.swBlock++;
+        syncSwWindow(tMs);
+        if (ev.allowed) {
+          totals.swAllow++;
+          swTracker.curr++;
+        } else {
+          totals.swBlock++;
+        }
         document.getElementById('sw-rem').textContent = ev.remaining;
-        setBarScale('sw-bar', ev.limit > 0 ? ev.remaining / ev.limit : 0);
+        document.getElementById('cmp-sw-rem').textContent = ev.remaining;
+
+        const pill = document.getElementById('sw-last-status');
+        pill.textContent = ev.allowed ? '200 Allowed' : '429 Blocked';
+        pill.style.color = ev.allowed ? 'var(--allow)' : 'var(--block)';
+        document.getElementById('sw-retry').textContent = `retryAfter: ${ev.retryAfterMs}ms`;
       }
 
-      logs.unshift({
-        time: new Date(ev.time).toLocaleTimeString([], { hour12: false }),
-        device: deviceMeta[dev].label,
-        key: ev.key,
-        limiter: ev.limiter === 'token_bucket' ? 'TB' : 'SW',
-        allowed: ev.allowed,
-        rem: ev.remaining,
-        retry: ev.retryAfterMs,
-        instance: ev.instance
-      });
-      if (logs.length > 10) logs.pop();
-
-      renderStats();
-    }
-
-    function renderStats() {
       document.getElementById('tb-allow').textContent = totals.tbAllow;
       document.getElementById('tb-block').textContent = totals.tbBlock;
       document.getElementById('sw-allow').textContent = totals.swAllow;
       document.getElementById('sw-block').textContent = totals.swBlock;
-      const tbTot = totals.tbAllow + totals.tbBlock;
-      const swTot = totals.swAllow + totals.swBlock;
-      document.getElementById('tb-rate').textContent = tbTot ? Math.round((totals.tbAllow / tbTot) * 100) + '%' : '100%';
-      document.getElementById('sw-rate').textContent = swTot ? Math.round((totals.swAllow / swTot) * 100) + '%' : '100%';
+      document.getElementById('cmp-tb-allow').textContent = totals.tbAllow;
+      document.getElementById('cmp-tb-block').textContent = totals.tbBlock;
+      document.getElementById('cmp-sw-allow').textContent = totals.swAllow;
+      document.getElementById('cmp-sw-block').textContent = totals.swBlock;
 
-      for (const d of ['phone', 'laptop', 'bot']) {
-        document.getElementById(`dev-${d}-ok`).textContent = devStats[d].ok;
-        document.getElementById(`dev-${d}-blk`).textContent = devStats[d].blk;
-      }
-
-      document.getElementById('srv-total').textContent = tbTot + swTot;
-      document.getElementById('srv-tb-ok').textContent = totals.tbAllow;
-      document.getElementById('srv-sw-ok').textContent = totals.swAllow;
-      document.getElementById('srv-deflected').textContent = totals.tbBlock + totals.swBlock;
-
-      const logEl = document.getElementById('logList');
-      logEl.innerHTML = logs.map(l => `
-        <div class="log-item">
-          <div>
-            <span class="c-muted">${l.time}</span>
-            <strong style="margin-left:8px">${l.device}</strong>
-            <span class="c-muted" style="margin-left:6px">[${l.key}] · ${l.instance}</span>
-          </div>
-          <div>
-            <span class="pill ${l.allowed ? 'pill-ok' : 'pill-blk'}">${l.limiter}: ${l.allowed ? '200 OK' : '429 Blocked'} (rem ${l.rem}${!l.allowed && l.retry > 0 ? ', retry ' + l.retry + 'ms' : ''})</span>
-          </div>
-        </div>
-      `).join('');
-
-      drawBarChart('tbChart', buckets.token_bucket);
-      drawBarChart('swChart', buckets.sliding_window);
+      redrawCharts();
     }
 
     function drawBarChart(canvasId, data) {
       const canvas = document.getElementById(canvasId);
+      if (!canvas || canvas.offsetParent === null) return;
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0) return;
       canvas.width = rect.width * dpr;
       canvas.height = rect.height * dpr;
       const ctx = canvas.getContext('2d');
@@ -601,13 +506,13 @@
       const w = rect.width, h = rect.height;
       ctx.clearRect(0, 0, w, h);
 
-      const pad = { top: 10, right: 14, bottom: 26, left: 36 };
+      const pad = { top: 10, right: 12, bottom: 26, left: 36 };
       const cw = w - pad.left - pad.right;
       const ch = h - pad.top - pad.bottom;
 
       const maxVal = Math.max(5, ...data.map(d => d.allow + d.block));
-      ctx.strokeStyle = '#242833';
-      ctx.fillStyle = '#7c8496';
+      ctx.strokeStyle = '#1f1f1f';
+      ctx.fillStyle = '#a1a1aa';
       ctx.font = '12px ui-monospace, monospace';
       for (let i = 0; i <= 4; i++) {
         const y = pad.top + (ch * i) / 4;
@@ -617,92 +522,82 @@
 
       if (!data.length) return;
       const slot = cw / MAX_BARS;
-      const barW = Math.max(6, slot * 0.66);
+      const barW = Math.max(8, slot * 0.64);
       let lastLabelX = -100;
 
       data.forEach((d, idx) => {
         const x = pad.left + idx * slot + (slot - barW) / 2;
         const allowH = (d.allow / maxVal) * ch;
         const blockH = (d.block / maxVal) * ch;
-        ctx.fillStyle = '#22a562';
+        ctx.fillStyle = '#22c55e';
         ctx.fillRect(x, pad.top + ch - allowH, barW, allowH);
-        ctx.fillStyle = '#d94854';
+        ctx.fillStyle = '#ef4444';
         ctx.fillRect(x, pad.top + ch - allowH - blockH, barW, blockH);
 
         const labelX = x + barW / 2 - 18;
-        if (labelX - lastLabelX >= 56 && labelX + 38 <= w - 4) {
-          ctx.fillStyle = '#8b93a5';
+        if (labelX - lastLabelX >= 58 && labelX + 38 <= w - 4) {
+          ctx.fillStyle = '#a1a1aa';
           ctx.fillText(d.sec, Math.max(pad.left, labelX), h - 6);
           lastLabelX = labelX;
         }
       });
     }
 
-    function animateFlow() {
-      const canvas = document.getElementById('flowCanvas');
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      if (canvas.width !== Math.round(rect.width * dpr)) {
-        canvas.width = rect.width * dpr;
-        canvas.height = rect.height * dpr;
-      }
-      const ctx = canvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const w = rect.width, h = rect.height;
-      ctx.clearRect(0, 0, w, h);
-
-      ctx.strokeStyle = '#242833';
-      ctx.setLineDash([4, 4]);
-      [0.22, 0.5, 0.78].forEach(f => {
-        ctx.beginPath(); ctx.moveTo(12, h * f); ctx.lineTo(w - 12, h * f); ctx.stroke();
-      });
-      ctx.setLineDash([]);
-
-      const gateX = w * 0.52;
-      ctx.strokeStyle = '#475063';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(gateX, 10); ctx.lineTo(gateX, h - 10); ctx.stroke();
-      ctx.lineWidth = 1;
-
-      for (let i = packets.length - 1; i >= 0; i--) {
-        const p = packets[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        if (!p.allowed && !p.bounced && p.x >= 0.50) {
-          p.bounced = true;
-          p.vx = -Math.abs(p.vx) * 0.7;
-          p.vy = (Math.random() - 0.5) * 0.035;
-        }
-        if (p.bounced || p.x > 0.96) p.alpha -= 0.045;
-        if (p.alpha <= 0 || p.x < 0 || p.x > 1.02) {
-          packets.splice(i, 1);
-          continue;
-        }
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, p.alpha);
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x * w, p.y * h, 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-      requestAnimationFrame(animateFlow);
+    function redrawCharts() {
+      drawBarChart('tbChart', buckets.token_bucket);
+      drawBarChart('swChart', buckets.sliding_window);
+      drawBarChart('cmpTbChart', buckets.token_bucket);
+      drawBarChart('cmpSwChart', buckets.sliding_window);
     }
 
-    function resetUI() {
+    function tickVisuals() {
+      const nowMs = Date.now();
+
+      // Smooth idle refill preview for Token Bucket blocks (2 tokens/sec)
+      if (lastTbRem < TB_BURST) {
+        const refilled = Math.min(TB_BURST, lastTbRem + ((nowMs - lastTbUpdateMs) / 1000) * 2);
+        renderTokenGrid(refilled);
+      }
+
+      // Live 5s sliding window progress + weighted estimate formula
+      syncSwWindow(nowMs);
+      const elapsedMs = nowMs - swTracker.win * SW_WINDOW_MS;
+      const frac = Math.max(0, Math.min(1, elapsedMs / SW_WINDOW_MS));
+      const weight = 1 - frac;
+      const est = swTracker.prev * weight + swTracker.curr;
+
+      document.getElementById('sw-prev').textContent = swTracker.prev;
+      document.getElementById('sw-curr').textContent = swTracker.curr;
+      document.getElementById('sw-weight-label').textContent = `weight ${weight.toFixed(2)}`;
+      document.getElementById('sw-elapsed-label').textContent = `${(elapsedMs / 1000).toFixed(1)}s / 5.0s`;
+      document.getElementById('sw-weight-bar').style.transform = `scaleX(${weight})`;
+      document.getElementById('sw-elapsed-bar').style.transform = `scaleX(${frac})`;
+      document.getElementById('sw-formula').textContent =
+        `estimate = ${swTracker.prev} × ${weight.toFixed(2)} + ${swTracker.curr} = ${est.toFixed(1)} / ${SW_LIMIT}`;
+
+      requestAnimationFrame(tickVisuals);
+    }
+
+    function resetView() {
       if (attackTimer) toggleAttack();
       totals.tbAllow = totals.tbBlock = totals.swAllow = totals.swBlock = 0;
-      for (const d of ['phone', 'laptop', 'bot']) devStats[d] = { ok: 0, blk: 0 };
       buckets.token_bucket = [];
       buckets.sliding_window = [];
-      logs.length = 0;
-      packets.length = 0;
-      document.getElementById('tb-rem').textContent = '15';
-      setBarScale('tb-bar', 1);
-      document.getElementById('sw-rem').textContent = '10';
-      setBarScale('sw-bar', 1);
-      document.getElementById('logList').innerHTML = '<div class="c-muted">Waiting for requests... click any device button above.</div>';
-      renderStats();
+      swTracker.prev = 0;
+      swTracker.curr = 0;
+      lastTbRem = TB_BURST;
+      lastTbUpdateMs = Date.now();
+      renderTokenGrid(TB_BURST);
+      ['tb-allow', 'tb-block', 'sw-allow', 'sw-block', 'cmp-tb-allow', 'cmp-tb-block', 'cmp-sw-allow', 'cmp-sw-block'].forEach(id => {
+        document.getElementById(id).textContent = '0';
+      });
+      document.getElementById('sw-rem').textContent = SW_LIMIT;
+      document.getElementById('cmp-sw-rem').textContent = SW_LIMIT;
+      document.getElementById('tb-last-status').textContent = 'Ready';
+      document.getElementById('tb-last-status').style.color = 'var(--muted)';
+      document.getElementById('sw-last-status').textContent = 'Ready';
+      document.getElementById('sw-last-status').style.color = 'var(--muted)';
+      redrawCharts();
     }
 
     fetch('/healthz').then(r => r.json()).then(d => {
@@ -714,13 +609,9 @@
       try { handleEvent(JSON.parse(msg.data)); } catch (_) {}
     };
 
-    window.addEventListener('resize', () => {
-      drawBarChart('tbChart', buckets.token_bucket);
-      drawBarChart('swChart', buckets.sliding_window);
-    });
-    drawBarChart('tbChart', []);
-    drawBarChart('swChart', []);
-    requestAnimationFrame(animateFlow);
+    window.addEventListener('resize', redrawCharts);
+    redrawCharts();
+    requestAnimationFrame(tickVisuals);
   </script>
 </body>
 </html>

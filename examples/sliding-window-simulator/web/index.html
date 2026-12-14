@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sliding Window Counter Simulator — RateLimiter Labs</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Unified Larkfield Algorithm Switcher Bar -->
+  <nav class="algo-switcher-bar" aria-label="Algorithm View Switcher">
+    <div class="switcher-inner">
+      <div class="switcher-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">RateLimiter Labs</span>
+      </div>
+
+      <div class="switcher-tabs" role="tablist" aria-label="Select Rate Limiting Algorithm">
+        <button type="button" class="algo-tab active" role="tab" aria-selected="true" data-algo="sliding-window">
+          <span class="algo-tab-icon" id="tab-icon-sw"></span>
+          <span>Sliding Window Counter</span>
+          <span class="algo-tab-sub">E-commerce Orders</span>
+        </button>
+
+        <button type="button" class="algo-tab" role="tab" aria-selected="false" data-algo="token-bucket">
+          <span class="algo-tab-icon" id="tab-icon-tb"></span>
+          <span>Token Bucket</span>
+          <span class="algo-tab-sub">Highway Toll Station</span>
+        </button>
+      </div>
+
+      <span class="switcher-pill mono">Interactive Suite</span>
+    </div>
+  </nav>
+
+  <!-- View 1: Sliding Window Counter — Unified Larkfield Shell -->
+  <div class="algo-view" id="view-sliding-window">
+    <div class="larkfield-layout">
+      <!-- Left Deep Burgundy Icon Rail (Matches Token Bucket Simulator) -->
+      <aside class="side-rail" aria-label="Sliding Window Navigation">
+        <button type="button" class="rail-item active" data-nav="simulator" title="Live Simulator">
+          <span class="rail-icon" id="rail-icon-sim"></span>
+          <span class="rail-label">Simulator</span>
+        </button>
+
+        <button type="button" class="rail-item" data-nav="log" title="Activity Log">
+          <span class="rail-icon" id="rail-icon-log"></span>
+          <span class="rail-badge mono hidden" id="rail-log-count">0</span>
+          <span class="rail-label">Logs</span>
+        </button>
+
+        <button type="button" class="rail-item" data-nav="config" title="Configuration">
+          <span class="rail-icon" id="rail-icon-cfg"></span>
+          <span class="rail-label">Config</span>
+        </button>
+
+        <button type="button" class="rail-item" data-nav="edu" title="Concept Guide">
+          <span class="rail-icon" id="rail-icon-edu"></span>
+          <span class="rail-label">Guide</span>
+        </button>
+
+        <div class="rail-spacer"></div>
+
+        <button type="button" class="rail-item" id="rail-reset-btn" title="Reset Simulation">
+          <span class="rail-icon" id="rail-icon-reset"></span>
+          <span class="rail-label">Reset</span>
+        </button>
+      </aside>
+
+      <!-- Main Warm Blush Workspace -->
+      <div class="larkfield-workspace">
+        <div id="slot-header"></div>
+
+        <main class="larkfield-sheet">
+          <!-- Row 1: Controls Action Bar (Larkfield pill style) -->
+          <div id="slot-controls"></div>
+
+          <!-- Row 2: Flat Inline 5-KPI Metrics Strip -->
+          <div id="slot-stats"></div>
+
+          <!-- Row 3: Sliding Window Counter Timeline (Centerpiece) -->
+          <div id="slot-timeline"></div>
+
+          <!-- Row 4: E-commerce Checkout (Left) + Algorithm Calculation Panel (Right) -->
+          <section class="two-col-grid" aria-label="Order Checkout and Calculation">
+            <div id="slot-ecommerce"></div>
+            <div id="slot-calculation"></div>
+          </section>
+
+          <!-- Row 5: System Architecture Diagram -->
+          <div id="slot-architecture"></div>
+
+          <!-- Row 6: Clean Larkfield Tabbed Section (Activity Log | Configuration | Concept Guide) -->
+          <section class="sheet-tabs-section" id="sheet-tabs-anchor" aria-label="Dashboard Details">
+            <div class="tab-bar" role="tablist">
+              <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="log">Activity Log</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="config">Configuration</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="edu">Concept Guide</button>
+            </div>
+
+            <div class="tab-pane" id="tab-pane-log">
+              <div id="slot-log"></div>
+            </div>
+            <div class="tab-pane hidden" id="tab-pane-config">
+              <div id="slot-config"></div>
+            </div>
+            <div class="tab-pane hidden" id="tab-pane-edu">
+              <div id="slot-edu"></div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- View 2: Token Bucket — Highway Toll Station -->
+  <div class="algo-view hidden" id="view-token-bucket">
+    <iframe
+      id="token-bucket-frame"
+      class="embedded-sim-frame"
+      src="./token-bucket/index.html"
+      title="Token Bucket Algorithm Simulator — Highway Toll Station"
+    ></iframe>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

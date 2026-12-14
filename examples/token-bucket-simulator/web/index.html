@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Token Bucket Algorithm Simulator — Highway Toll Station</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="larkfield-layout">
+    <!-- Left Deep Burgundy Icon Rail (Larkfield Signature) -->
+    <nav class="side-rail" aria-label="Dashboard Navigation">
+      <button type="button" class="rail-item active" data-nav="simulator" title="Live Simulator">
+        <span class="rail-icon" id="rail-icon-sim"></span>
+        <span class="rail-label">Simulator</span>
+      </button>
+
+      <button type="button" class="rail-item" data-nav="log" title="Event Log">
+        <span class="rail-icon" id="rail-icon-log"></span>
+        <span class="rail-badge mono hidden" id="rail-log-count">0</span>
+        <span class="rail-label">Logs</span>
+      </button>
+
+      <button type="button" class="rail-item" data-nav="config" title="Configuration">
+        <span class="rail-icon" id="rail-icon-cfg"></span>
+        <span class="rail-label">Config</span>
+      </button>
+
+      <button type="button" class="rail-item" data-nav="edu" title="Concept Guide">
+        <span class="rail-icon" id="rail-icon-edu"></span>
+        <span class="rail-label">Guide</span>
+      </button>
+
+      <div class="rail-spacer"></div>
+
+      <button type="button" class="rail-item" id="rail-reset-btn" title="Reset Simulation">
+        <span class="rail-icon" id="rail-icon-reset"></span>
+        <span class="rail-label">Reset</span>
+      </button>
+    </nav>
+
+    <!-- Main Warm Blush Canvas -->
+    <div class="larkfield-workspace">
+      <div id="slot-header"></div>
+
+      <main class="larkfield-sheet">
+        <!-- Row 1: Controls Action Bar (Larkfield pill style) -->
+        <div id="slot-controls"></div>
+
+        <!-- Row 2: Flat Inline KPI Metrics Strip -->
+        <div id="slot-stats"></div>
+
+        <!-- Row 3: Highway Toll Station (Left) + Token Bucket Vessel (Right) -->
+        <section class="sheet-visual-grid" aria-label="Live Simulation Stage">
+          <div class="visual-left">
+            <div id="slot-highway"></div>
+            <div id="slot-flow"></div>
+          </div>
+          <aside class="visual-right" id="slot-bucket"></aside>
+        </section>
+
+        <!-- Row 4: Clean Tabbed Section (Event Log Table | Configuration | Concept Guide) -->
+        <section class="sheet-tabs-section" id="sheet-tabs-anchor" aria-label="Dashboard Details">
+          <div class="tab-bar" role="tablist">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="log">Event Log</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="config">Configuration</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="edu">Concept Guide</button>
+          </div>
+
+          <div class="tab-pane" id="tab-pane-log">
+            <div id="slot-log"></div>
+          </div>
+          <div class="tab-pane hidden" id="tab-pane-config">
+            <div id="slot-config"></div>
+          </div>
+          <div class="tab-pane hidden" id="tab-pane-edu">
+            <div id="slot-edu"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

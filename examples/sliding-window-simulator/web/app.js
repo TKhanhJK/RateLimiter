@@ -45,6 +45,7 @@ function initLarkfieldNavigation(onReset) {
   const railIcons = {
     'rail-icon-sim': icon('activity', 20),
     'rail-icon-log': icon('terminal', 20),
+    'rail-icon-arch': icon('server', 20),
     'rail-icon-cfg': icon('sliders', 20),
     'rail-icon-edu': icon('book-open', 20),
     'rail-icon-reset': icon('rotate-ccw', 20),
@@ -58,6 +59,7 @@ function initLarkfieldNavigation(onReset) {
   const railButtons = Array.from(document.querySelectorAll('.rail-item[data-nav]'));
   const panes = {
     log: document.getElementById('tab-pane-log'),
+    arch: document.getElementById('tab-pane-arch'),
     config: document.getElementById('tab-pane-config'),
     edu: document.getElementById('tab-pane-edu'),
   };

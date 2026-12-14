@@ -33,7 +33,7 @@
     </div>
   </nav>
 
-  <!-- View 1: Sliding Window Counter — Unified Larkfield Shell -->
+  <!-- View 1: Sliding Window Counter — Balanced Larkfield Shell -->
   <div class="algo-view" id="view-sliding-window">
     <div class="larkfield-layout">
       <!-- Left Deep Burgundy Icon Rail (Matches Token Bucket Simulator) -->
@@ -47,6 +47,11 @@
           <span class="rail-icon" id="rail-icon-log"></span>
           <span class="rail-badge mono hidden" id="rail-log-count">0</span>
           <span class="rail-label">Logs</span>
+        </button>
+
+        <button type="button" class="rail-item" data-nav="arch" title="System Architecture">
+          <span class="rail-icon" id="rail-icon-arch"></span>
+          <span class="rail-label">Flow</span>
         </button>
 
         <button type="button" class="rail-item" data-nav="config" title="Configuration">
@@ -72,34 +77,35 @@
         <div id="slot-header"></div>
 
         <main class="larkfield-sheet">
-          <!-- Row 1: Controls Action Bar (Larkfield pill style) -->
+          <!-- Row 1: Controls Action Bar -->
           <div id="slot-controls"></div>
 
-          <!-- Row 2: Flat Inline 5-KPI Metrics Strip -->
+          <!-- Row 2: Flat Inline 4-KPI Metrics Strip -->
           <div id="slot-stats"></div>
 
-          <!-- Row 3: Sliding Window Counter Timeline (Centerpiece) -->
-          <div id="slot-timeline"></div>
-
-          <!-- Row 4: E-commerce Checkout (Left) + Algorithm Calculation Panel (Right) -->
-          <section class="two-col-grid" aria-label="Order Checkout and Calculation">
-            <div id="slot-ecommerce"></div>
-            <div id="slot-calculation"></div>
+          <!-- Row 3: Balanced 2-Column Live Stage (Left: Timeline + Live Formula | Right: E-commerce Checkout) -->
+          <section class="sheet-visual-grid" aria-label="Live Simulation Stage">
+            <div class="visual-left">
+              <div id="slot-timeline"></div>
+              <div id="slot-calculation"></div>
+            </div>
+            <aside class="visual-right" id="slot-ecommerce"></aside>
           </section>
 
-          <!-- Row 5: System Architecture Diagram -->
-          <div id="slot-architecture"></div>
-
-          <!-- Row 6: Clean Larkfield Tabbed Section (Activity Log | Configuration | Concept Guide) -->
+          <!-- Row 4: Clean Tabbed Section (Activity Log | Architecture | Configuration | Concept Guide) -->
           <section class="sheet-tabs-section" id="sheet-tabs-anchor" aria-label="Dashboard Details">
             <div class="tab-bar" role="tablist">
               <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="log">Activity Log</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="arch">Architecture</button>
               <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="config">Configuration</button>
               <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="edu">Concept Guide</button>
             </div>
 
             <div class="tab-pane" id="tab-pane-log">
               <div id="slot-log"></div>
+            </div>
+            <div class="tab-pane hidden" id="tab-pane-arch">
+              <div id="slot-architecture"></div>
             </div>
             <div class="tab-pane hidden" id="tab-pane-config">
               <div id="slot-config"></div>
